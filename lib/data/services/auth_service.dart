@@ -1,8 +1,13 @@
 // lib/data/services/auth_service.dart
 //
-// Autentikasi 100% dari DummyJSON (https://dummyjson.com/docs/auth).
-// Tidak ada data user lokal: identitas & role berasal dari API, satu-satunya
-// tambahan adalah kepemilikan toko (vendor_mock.dart) untuk role pengusaha.
+// Autentikasi menggunakan Mola Store API (https://mola.forloop.my.id/api).
+// Endpoint: register, login, logout, profile (GET/PUT), avatar (POST/DELETE).
+// Token format: "14|xxxxxxxx" (bukan JWT, tidak ada refresh token).
+
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_constants.dart';
 import '../mock/vendor_mock.dart';
@@ -11,39 +16,50 @@ import '../models/user.dart';
 import 'api_client.dart';
 import 'token_storage.dart';
 
-/// Hasil sesi login DummyJSON: profil dari API + User internal aplikasi.
+/// Hasil sesi login Mola API: profil dari API + User internal aplikasi.
 class AuthSession {
-  final ApiUser profile;
+  final MolaUser userApi;
+  final MolaProfile? profileApi;
   final User user;
-  const AuthSession(this.profile, this.user);
+  const AuthSession(this.userApi, this.profileApi, this.user);
 }
 
 class AuthService {
-  /// Login dengan EMAIL + password.
-  ///
-  /// 1. GET /users/filter?key=email → cari username pemilik email
-  ///    (endpoint /auth/login DummyJSON hanya menerima username).
-  /// 2. POST /auth/login {username, password} → simpan access & refresh token
-  ///    ke SharedPreferences.
-  /// 3. GET /auth/me memakai token tersebut → profil lengkap.
-  static Future<AuthSession> loginWithApi(String email, String password) async {
-    final username = await findUsernameByEmail(email);
-    if (username == null) {
-      // Status 400 = sama seperti kredensial salah (tidak membocorkan email terdaftar/tidak).
-      throw const ApiException('Email atau password salah', statusCode: 400);
-    }
+  /// Register akun baru.
+  /// POST /register {name, email, phone, password, password_confirmation}
+  static Future<AuthSession> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    final json = await ApiClient.post(
+      ApiConstants.register,
+      auth: false,
+      body: {
+        'name': name,
+        'email': email,
+        'phone': phone,
+        'password': password,
+        'password_confirmation': passwordConfirmation,
+      },
+    );
+    final loginData = LoginData.fromJson(json as Map<String, dynamic>);
+    await TokenStorage.saveToken(loginData.token);
+    return await fetchCurrentUser();
+  }
 
+  /// Login dengan EMAIL + password langsung (tidak perlu cari username).
+  /// POST /login {email, password} → {user, token, token_type}
+  static Future<AuthSession> loginWithApi(String email, String password) async {
     final json = await ApiClient.post(
       ApiConstants.login,
       auth: false,
-      body: {
-        'username': username,
-        'password': password,
-        'expiresInMins': ApiConstants.tokenExpiresInMins,
-      },
+      body: {'email': email, 'password': password},
     );
-    final login = LoginResponse.fromJson(json as Map<String, dynamic>);
-    await TokenStorage.saveTokens(accessToken: login.accessToken, refreshToken: login.refreshToken);
+    final loginData = LoginData.fromJson(json as Map<String, dynamic>);
+    await TokenStorage.saveToken(loginData.token);
 
     try {
       return await fetchCurrentUser();
@@ -54,94 +70,146 @@ class AuthService {
     }
   }
 
-  /// `GET /users/filter?key=email&value=EMAIL&select=username,email`
-  static Future<String?> findUsernameByEmail(String email) async {
-    final target = email.trim().toLowerCase();
-    final json = await ApiClient.get(
-      ApiConstants.userFilter,
-      auth: false,
-      query: {'key': 'email', 'value': target, 'select': 'username,email'},
-    );
-    final users = (json as Map<String, dynamic>)['users'] as List<dynamic>? ?? const [];
-    for (final u in users) {
-      if (u is Map && (u['email'] as String?)?.toLowerCase() == target) {
-        return u['username'] as String?;
-      }
-    }
-    return null;
+  /// GET /profile (butuh Bearer token) → {user, profile}
+  static Future<AuthSession> fetchCurrentUser() async {
+    final json = await ApiClient.get(ApiConstants.profile) as Map<String, dynamic>;
+    final profileData = ProfileData.fromJson(json);
+    await TokenStorage.saveProfile(json);
+    return _sessionFromProfileData(profileData);
   }
 
-  /// GET /auth/me (endpoint yang membutuhkan Bearer token).
-  static Future<AuthSession> fetchCurrentUser() async {
-    final json = await ApiClient.get(ApiConstants.me) as Map<String, dynamic>;
+  /// Update profil pengguna.
+  /// PUT /profile (butuh Bearer token) — field opsional
+  static Future<ProfileData> updateProfile(UpdateProfileRequest request) async {
+    final json = await ApiClient.put(
+      ApiConstants.updateProfile,
+      body: request.toJson(),
+    ) as Map<String, dynamic>;
+    final profileData = ProfileData.fromJson(json);
     await TokenStorage.saveProfile(json);
-    return _sessionFromJson(json);
+    return profileData;
+  }
+
+  /// Upload avatar (multipart/form-data).
+  /// POST /profile/avatar field `avatar` (file)
+  static Future<String> uploadAvatar(String filePath) async {
+    final file = http.MultipartFile.fromBytes(
+      'avatar',
+      await File(filePath).readAsBytes(),
+      filename: filePath.split('/').last,
+    );
+    final json = await ApiClient.postMultipart(
+      ApiConstants.uploadAvatar,
+      fields: {},
+      files: [file],
+    ) as Map<String, dynamic>;
+    // Response: {success, message, data: {avatar: "url"}}
+    final avatarUrl = json['avatar'] as String?;
+    if (avatarUrl != null) {
+      // Update cached profile
+      final cached = await TokenStorage.getCachedProfile();
+      if (cached != null) {
+        cached['profile'] = {'avatar': avatarUrl};
+        await TokenStorage.saveProfile(cached);
+      }
+    }
+    return avatarUrl ?? '';
+  }
+
+  /// Hapus avatar.
+  /// DELETE /profile/avatar
+  static Future<void> deleteAvatar() async {
+    await ApiClient.delete(ApiConstants.deleteAvatar);
+    // Update cached profile
+    final cached = await TokenStorage.getCachedProfile();
+    if (cached != null) {
+      cached['profile'] = {'avatar': null};
+      await TokenStorage.saveProfile(cached);
+    }
   }
 
   /// Dipanggil saat aplikasi dibuka: pulihkan sesi dari token tersimpan.
-  /// Mengembalikan null jika belum login / token sudah tidak berlaku.
+  /// Mola token tidak punya expiry di token → cek via request ke /profile.
   static Future<AuthSession?> restoreSession() async {
     final token = await TokenStorage.getAccessToken();
     if (token == null) return null;
 
-    // Token kedaluwarsa → coba perbarui dengan refresh token terlebih dulu.
-    if (TokenStorage.isJwtExpired(token) && !await ApiClient.refreshAccessToken()) {
-      await TokenStorage.clear();
-      return null;
-    }
-
+    // Mola token tidak bisa dicek expiry secara lokal (bukan JWT).
+    // Langsung coba fetch profile; kalau 401 → token invalid.
     try {
       return await fetchCurrentUser();
     } on ApiException catch (e) {
-      if (e.statusCode != null) {
-        // Server menolak token (401/500 "invalid token") → sesi dianggap berakhir.
+      if (e.isUnauthorized) {
         await TokenStorage.clear();
         return null;
       }
-      // Gagal jaringan, tapi token masih berlaku → pakai profil yang di-cache.
+      // Gagal jaringan, tapi token mungkin masih berlaku → pakai profil cache.
       final cached = await TokenStorage.getCachedProfile();
-      return cached == null ? null : _sessionFromJson(cached);
+      if (cached == null) return null;
+      final profileData = ProfileData.fromJson(cached);
+      return _sessionFromProfileData(profileData);
     }
   }
 
-  /// Logout: hapus token & data sesi dari SharedPreferences.
-  static Future<void> logout() => TokenStorage.clear();
-
-  static AuthSession _sessionFromJson(Map<String, dynamic> json) {
-    final profile = ApiUser.fromJson(json);
-    return AuthSession(profile, userFromApi(profile));
+  /// Logout: hapus token di server LALU hapus local storage.
+  /// POST /logout (butuh Bearer token)
+  static Future<void> logout() async {
+    try {
+      await ApiClient.post(ApiConstants.logout);
+    } finally {
+      await TokenStorage.clear();
+    }
   }
 
-  /// Bentuk User aplikasi dari profil DummyJSON.
+  static AuthSession _sessionFromProfileData(ProfileData data) {
+    return AuthSession(data.user, data.profile, userFromMola(data.user, data.profile));
+  }
+
+  /// Bentuk User aplikasi dari data Mola API.
   ///
-  /// Role: `admin` di DummyJSON → admin; pemilik toko (vendor_mock) →
-  /// pengusaha dengan status mengikuti verifikasi toko; selain itu → penyewa.
-  static User userFromApi(ApiUser p) {
-    final id = '${p.id}';
-    final vendor = p.role == 'admin' ? null : getVendorByUserId(id);
+  /// Role mapping:
+  /// - Mola `role: 'admin'` → App `admin`
+  /// - Mola `role: 'customer'` + punya toko di vendor_mock → App `pengusaha`
+  /// - Mola `role: 'customer'` tanpa toko → App `penyewa`
+  static User userFromMola(MolaUser apiUser, MolaProfile? profile) {
+    final id = '${apiUser.id}';
+    final vendor = apiUser.role == 'admin' ? null : getVendorByUserId(id);
 
     final String role;
     final String status;
-    if (p.role == 'admin') {
+    if (apiUser.role == 'admin') {
       role = AppConstants.roleAdmin;
       status = AppConstants.statusAktif;
     } else if (vendor != null) {
       role = AppConstants.rolePengusaha;
-      status = vendor.statusVerifikasi == AppConstants.statusMenunggu ? 'menunggu_verifikasi' : vendor.statusVerifikasi;
+      status = vendor.statusVerifikasi == AppConstants.statusMenunggu
+          ? 'menunggu_verifikasi'
+          : vendor.statusVerifikasi;
     } else {
       role = AppConstants.rolePenyewa;
       status = AppConstants.statusAktif;
     }
 
+    // Nama: pakai profile.fullName kalau ada, fallback ke apiUser.name
+        final fullName = profile?.fullName;
+        final nama = (fullName != null && fullName.isNotEmpty) ? fullName : apiUser.name;
+    // No HP: pakai apiUser.phone atau profile phone (profile tidak punya phone terpisah)
+    final noHp = apiUser.phone;
+
     return User(
       id: id,
-      email: p.email,
-      nama: p.fullName.isEmpty ? p.username : p.fullName,
-      noHp: p.phone,
+      email: apiUser.email,
+      nama: nama,
+      noHp: noHp ?? '',
       role: role,
       isVerified: status == AppConstants.statusAktif,
       status: status,
-      alamat: p.address?.formatted,
+      alamat: profile != null
+          ? [profile.address, profile.city, profile.province, profile.postalCode]
+              .whereType<String>()
+              .where((s) => s.isNotEmpty)
+              .join(', ')
+          : null,
       vendorId: vendor?.id,
     );
   }

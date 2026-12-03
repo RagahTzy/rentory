@@ -1,12 +1,11 @@
 // lib/core/constants/rental_catalog.dart
 //
-// TAMBAHAN khusus aplikasi sewa yang TIDAK ADA di DummyJSON.
-// Data produk (nama, deskripsi, harga barang, stok, foto, rating) tetap 100%
-// dari API https://dummyjson.com/products; file ini hanya mengatur:
-//   1. Kategori DummyJSON mana yang disewakan (groceries, kosmetik, dll tidak).
-//   2. Toko (vendor_mock.dart) yang menyewakan tiap kategori.
-//   3. Rumus tarif sewa (Rp/hari) dari harga barang (USD).
-//   4. Aturan khusus sewa per kategori.
+// TAMBAHAN khusus aplikasi sewa yang TIDAK ADA di API Mola.
+// Data produk (nama, deskripsi, harga barang, stok, foto) berasal dari API Mola.
+// File ini mengatur:
+//   1. Kategori Mola (numeric ID) yang disewakan → toko pemilik & label.
+//   2. Rumus tarif sewa (Rp/hari) dari harga barang (IDR).
+//   3. Aturan khusus sewa per kategori.
 
 class RentalCategory {
   final String vendorId;
@@ -16,13 +15,51 @@ class RentalCategory {
 }
 
 class RentalCatalog {
-  /// Kategori DummyJSON (slug) yang disewakan → toko pemilik & label.
-  static const Map<String, RentalCategory> categories = {
+  /// Mapping kategori Mola (numeric ID) → RentalCategory.
+  /// CATATAN: ID ini harus disesuaikan dengan data aktual dari API Mola (/categories).
+  /// Gunakan `flutter run` lalu cek log untuk melihat kategori yang tersedia.
+  static const Map<int, RentalCategory> molaCategories = {
+    // Contoh mapping (sesuaikan dengan ID aktual dari API):
+    // 1: RentalCategory(vendorId: 'vnd_001', label: 'Smartphone'),
+    // 2: RentalCategory(vendorId: 'vnd_001', label: 'Tablet'),
+    // 3: RentalCategory(vendorId: 'vnd_001', label: 'Aksesoris Gadget'),
+    // 4: RentalCategory(vendorId: 'vnd_002', label: 'Olahraga & Outdoor'),
+    // 5: RentalCategory(vendorId: 'vnd_002', label: 'Kacamata Outdoor'),
+    // 6: RentalCategory(
+    //       vendorId: 'vnd_003',
+    //       label: 'Laptop',
+    //       aturanKhusus: 'Dilarang meng-install ulang sistem operasi. Kerusakan layar ditanggung penyewa.',
+    //     ),
+    // 7: RentalCategory(
+    //       vendorId: 'vnd_004',
+    //       label: 'Mobil',
+    //       aturanKhusus: 'Wajib menunjukkan SIM A & KTP asli saat pengambilan. BBM ditanggung penyewa.',
+    //     ),
+    // 8: RentalCategory(
+    //       vendorId: 'vnd_004',
+    //       label: 'Motor',
+    //       aturanKhusus: 'Wajib menunjukkan SIM C & KTP asli saat pengambilan. Helm disediakan 2 buah.',
+    //     ),
+  };
+
+  /// Fallback: mapping nama kategori (slug/nama) ke rental category.
+  /// Digunakan kalau numeric ID tidak cocok.
+  static const Map<String, RentalCategory> nameCategories = {
+    'smartphone': RentalCategory(vendorId: 'vnd_001', label: 'Smartphone'),
     'smartphones': RentalCategory(vendorId: 'vnd_001', label: 'Smartphone'),
+    'tablet': RentalCategory(vendorId: 'vnd_001', label: 'Tablet'),
     'tablets': RentalCategory(vendorId: 'vnd_001', label: 'Tablet'),
     'mobile-accessories': RentalCategory(vendorId: 'vnd_001', label: 'Aksesoris Gadget'),
+    'aksesoris-gadget': RentalCategory(vendorId: 'vnd_001', label: 'Aksesoris Gadget'),
     'sports-accessories': RentalCategory(vendorId: 'vnd_002', label: 'Olahraga & Outdoor'),
+    'olahraga-outdoor': RentalCategory(vendorId: 'vnd_002', label: 'Olahraga & Outdoor'),
     'sunglasses': RentalCategory(vendorId: 'vnd_002', label: 'Kacamata Outdoor'),
+    'kacamata-outdoor': RentalCategory(vendorId: 'vnd_002', label: 'Kacamata Outdoor'),
+    'laptop': RentalCategory(
+      vendorId: 'vnd_003',
+      label: 'Laptop',
+      aturanKhusus: 'Dilarang meng-install ulang sistem operasi. Kerusakan layar ditanggung penyewa.',
+    ),
     'laptops': RentalCategory(
       vendorId: 'vnd_003',
       label: 'Laptop',
@@ -33,14 +70,24 @@ class RentalCatalog {
       label: 'Mobil',
       aturanKhusus: 'Wajib menunjukkan SIM A & KTP asli saat pengambilan. BBM ditanggung penyewa.',
     ),
+    'mobil': RentalCategory(
+      vendorId: 'vnd_004',
+      label: 'Mobil',
+      aturanKhusus: 'Wajib menunjukkan SIM A & KTP asli saat pengambilan. BBM ditanggung penyewa.',
+    ),
     'motorcycle': RentalCategory(
+      vendorId: 'vnd_004',
+      label: 'Motor',
+      aturanKhusus: 'Wajib menunjukkan SIM C & KTP asli saat pengambilan. Helm disediakan 2 buah.',
+    ),
+    'motor': RentalCategory(
       vendorId: 'vnd_004',
       label: 'Motor',
       aturanKhusus: 'Wajib menunjukkan SIM C & KTP asli saat pengambilan. Helm disediakan 2 buah.',
     ),
   };
 
-  /// Kurs untuk mengubah harga barang DummyJSON (USD) ke Rupiah.
+  /// Kurs USD→IDR (untuk kompatibilitas lama, Mola API sudah pakai IDR).
   static const int kursUsd = 16000;
 
   /// Tarif sewa per hari = 1% dari harga barang (dibulatkan ke Rp1.000).
@@ -50,12 +97,28 @@ class RentalCatalog {
   /// Sewa mingguan = 6x tarif harian (gratis 1 hari).
   static const int hariBayarPerMinggu = 6;
 
-  static bool isRentable(String category) => categories.containsKey(category);
+  /// Cek apakah kategori Mola (by numeric ID) disewakan.
+  static bool isRentableByMolaId(int categoryId) => molaCategories.containsKey(categoryId);
 
-  static String labelFor(String category) => categories[category]?.label ?? category;
+  /// Cek apakah kategori (by name/slug) disewakan.
+  static bool isRentable(String category) => nameCategories.containsKey(category.toLowerCase());
 
-  static int hargaPerHari(num hargaBarangUsd) {
-    final rupiah = hargaBarangUsd * kursUsd * tarifHarianPersen / 100;
+  /// Ambil RentalCategory by Mola numeric ID.
+  static RentalCategory? getByMolaCategoryId(int categoryId) => molaCategories[categoryId];
+
+  /// Ambil RentalCategory by name/slug (fallback).
+  static RentalCategory? getByName(String name) => nameCategories[name.toLowerCase()];
+
+  /// Label untuk Mola numeric ID.
+  static String? labelForMolaId(int categoryId) => molaCategories[categoryId]?.label;
+
+  /// Label untuk name/slug.
+  static String labelFor(String category) => nameCategories[category.toLowerCase()]?.label ?? category;
+
+  /// Hitung harga sewa per hari dari harga barang (IDR).
+  /// Mola API price sudah dalam IDR, jadi tidak perlu konversi USD.
+  static int hargaPerHari(num hargaBarangIdr) {
+    final rupiah = hargaBarangIdr * tarifHarianPersen / 100;
     final dibulatkan = (rupiah / 1000).round() * 1000;
     return dibulatkan < tarifHarianMinimum ? tarifHarianMinimum : dibulatkan;
   }

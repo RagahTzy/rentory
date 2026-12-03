@@ -25,6 +25,7 @@ class AppConstants {
   static const String bookingDikonfirmasi = 'dikonfirmasi';
   static const String bookingDitolak = 'ditolak';
   static const String bookingDibatalkan = 'dibatalkan';
+  static const String bookingSelesai = 'selesai';
   
   // Rental status
   static const String rentalAktif = 'aktif';

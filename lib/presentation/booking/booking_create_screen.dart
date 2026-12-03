@@ -3,8 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
+import '../../data/mock/booking_mock.dart';
+import '../../data/mock/vendor_mock.dart';
+import '../../data/models/booking.dart';
 import '../../data/models/product.dart';
+import '../../data/models/vendor.dart';
 import '../../data/services/product_service.dart';
 import '../shared/product_image.dart';
 
@@ -21,26 +26,40 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
   DateTime? _startDate;
   DateTime? _endDate;
   int _qty = 1;
-  String _pickupOption = 'ambil_di_toko';
-  final bool _isLoading = false;
+  String _pickupOption = AppConstants.opsiAmbilDiToko;
+  bool _isLoading = false;
+  String? _errorMessage;
 
   @override
   Widget build(BuildContext context) {
     final provider = productDetailProvider(widget.productId);
     return ref.watch(provider).when(
-          loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
-          error: (e, _) => Scaffold(
-            appBar: AppBar(title: const Text('Buat Booking')),
-            body: ApiErrorView(error: e, onRetry: () => ref.invalidate(provider)),
-          ),
-          data: _buildForm,
-        );
+      loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
+      error: (e, _) => Scaffold(
+        appBar: AppBar(title: const Text('Buat Booking')),
+        body: ApiErrorView(error: e, onRetry: () => ref.invalidate(provider)),
+      ),
+      data: _buildForm,
+    );
   }
 
   Widget _buildForm(Product product) {
+    final vendor = getVendorById(product.vendorId);
+    final depositPercent = vendor?.persenDeposit ?? AppConstants.defaultDepositPersen;
+
     final days = _startDate != null && _endDate != null ? _endDate!.difference(_startDate!).inDays + 1 : 1;
     final subtotal = product.hargaPerHari * _qty * days;
-    final deposit = (subtotal * 30 / 100).round(); // 30% default
+    final deposit = (subtotal * depositPercent / 100).round();
+    final deliveryFee = _pickupOption == AppConstants.opsiDiantar && vendor != null && vendor.canAntar
+        ? vendor.biayaAntarPerKm * 5 // estimated 5km
+        : 0;
+    final totalDueNow = deposit + deliveryFee;
+
+    // Check availability
+    bool isAvailable = true;
+    if (_startDate != null && _endDate != null) {
+      isAvailable = isProductAvailable(product.id, _startDate!, _endDate!, qty: _qty, product: product);
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Buat Booking')),
@@ -117,13 +136,36 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
               const SizedBox(height: 12),
               SegmentedButton<String>(
                 segments: const [
-                  ButtonSegment(value: 'ambil_di_toko', label: Text('Ambil di Toko'), icon: Icon(AppIcons.storefront)),
-                  ButtonSegment(value: 'diantar', label: Text('Diantar'), icon: Icon(AppIcons.truck)),
+                  ButtonSegment(value: AppConstants.opsiAmbilDiToko, label: Text('Ambil di Toko'), icon: Icon(AppIcons.storefront)),
+                  ButtonSegment(value: AppConstants.opsiDiantar, label: Text('Diantar'), icon: Icon(AppIcons.truck)),
                 ],
                 selected: {_pickupOption},
                 onSelectionChanged: (s) => setState(() => _pickupOption = s.first),
               ),
+              if (vendor != null && !vendor.canAntar && _pickupOption == AppConstants.opsiDiantar)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text('Toko ini tidak menyediakan layanan antar', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error)),
+                ),
               const SizedBox(height: 24),
+
+              // Availability Warning
+              if (_startDate != null && _endDate != null && !isAvailable)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(AppIcons.warningCircle, color: Theme.of(context).colorScheme.error),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text('Produk tidak tersedia pada tanggal tersebut', style: TextStyle(color: Theme.of(context).colorScheme.error))),
+                    ],
+                  ),
+                ),
+              if (!isAvailable) const SizedBox(height: 16),
 
               // Price Breakdown
               Card(
@@ -131,18 +173,36 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
-                      _PriceRow('Harga sewa', formatCurrency(subtotal)),
-                      _PriceRow('Deposit (30%)', formatCurrency(deposit)),
+                      _PriceRow('Harga sewa (${days} hari × $_qty)', formatCurrency(subtotal)),
+                      if (deliveryFee > 0) _PriceRow('Biaya antar (estimasi)', formatCurrency(deliveryFee)),
+                      _PriceRow('Deposit (${depositPercent}%)', formatCurrency(deposit)),
                       const Divider(),
-                      _PriceRow('Total Bayar Sekarang (DP)', formatCurrency(deposit), isTotal: true),
+                      _PriceRow('Total Bayar Sekarang (DP + Antar)', formatCurrency(totalDueNow), isTotal: true),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 24),
 
+              if (_errorMessage != null)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(AppIcons.warningCircle, color: Theme.of(context).colorScheme.error),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(_errorMessage!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+                    ],
+                  ),
+                ),
+              if (_errorMessage != null) const SizedBox(height: 16),
+
               FilledButton(
-                onPressed: _isLoading || _startDate == null || _endDate == null ? null : _submitBooking,
+                onPressed: _isLoading || _startDate == null || _endDate == null || !isAvailable ? null : _submitBooking,
                 child: _isLoading
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                     : const Text('Ajukan Booking'),
@@ -154,10 +214,14 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
     );
   }
 
+  int get days => _startDate != null && _endDate != null ? _endDate!.difference(_startDate!).inDays + 1 : 1;
+
   Future<void> _pickDate(bool isStart) async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: isStart ? (_startDate ?? DateTime.now().add(const Duration(days: 1))) : (_endDate ?? _startDate?.add(const Duration(days: 1)) ?? DateTime.now().add(const Duration(days: 2))),
+      initialDate: isStart
+          ? (_startDate ?? DateTime.now().add(const Duration(days: 1)))
+          : (_endDate ?? _startDate?.add(const Duration(days: 1)) ?? DateTime.now().add(const Duration(days: 2))),
       firstDate: isStart ? DateTime.now() : (_startDate ?? DateTime.now()),
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
@@ -175,12 +239,69 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
     }
   }
 
-  void _submitBooking() {
-    // Mock: just go back with success
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Booking diajukan! Menunggu konfirmasi pengusaha.')),
-    );
-    context.pop();
+  Future<void> _submitBooking() async {
+      if (!_formKey.currentState!.validate()) return;
+
+      final product = ref.read(productDetailProvider(widget.productId)).when(
+        data: (p) => p,
+        loading: () => null,
+        error: (_, __) => null,
+      );
+      if (product == null) return;
+
+      final vendor = getVendorById(product.vendorId);
+    final depositPercent = vendor?.persenDeposit ?? AppConstants.defaultDepositPersen;
+    final days = _endDate!.difference(_startDate!).inDays + 1;
+    final subtotal = product.hargaPerHari * _qty * days;
+    final deposit = (subtotal * depositPercent / 100).round();
+    final deliveryFee = _pickupOption == AppConstants.opsiDiantar && vendor != null && vendor.canAntar
+        ? vendor.biayaAntarPerKm * 5
+        : 0;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // Simulate API call delay
+      await Future.delayed(const Duration(milliseconds: 800));
+
+      // Create mock booking
+      final bookingId = generateBookingId();
+      final newBooking = Booking(
+        id: bookingId,
+        userId: '16', // current user (from auth)
+        vendorId: product.vendorId,
+        productId: product.id,
+        qty: _qty,
+        startDate: _startDate!.toIso8601String(),
+        endDate: _endDate!.toIso8601String(),
+        status: AppConstants.bookingMenunggu,
+        pickupOption: _pickupOption,
+        deliveryAddress: _pickupOption == AppConstants.opsiDiantar ? 'Alamat pengiriman user' : null,
+        deliveryFee: deliveryFee,
+        subtotal: subtotal,
+        depositPercent: depositPercent,
+        depositAmount: deposit,
+        totalPaid: deposit + deliveryFee,
+        notes: '',
+        createdAt: DateTime.now().toIso8601String(),
+        updatedAt: DateTime.now().toIso8601String(),
+      );
+
+      mockBookings.add(newBooking);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Booking diajukan! Menunggu konfirmasi pengusaha.')),
+      );
+      context.pop();
+    } catch (e) {
+      if (mounted) setState(() => _errorMessage = 'Gagal membuat booking: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 }
 

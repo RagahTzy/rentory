@@ -22,46 +22,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _isLoading = false;
-  bool _showDemoAccounts = false;
   String? _errorMessage;
-
-  static const _demoAccounts = [
-    (
-      role: 'Admin',
-      subtitle: 'Moderasi & verifikasi sistem',
-      email: 'emily.johnson@x.dummyjson.com',
-      pass: 'emilyspass',
-      icon: AppIcons.shield,
-    ),
-    (
-      role: 'Pengusaha',
-      subtitle: 'Sewa Kamera Jaya',
-      email: 'olivia.wilson@x.dummyjson.com',
-      pass: 'oliviawpass',
-      icon: AppIcons.storefront,
-    ),
-    (
-      role: 'Pengusaha',
-      subtitle: 'Tenda & Outdoor',
-      email: 'alexander.jones@x.dummyjson.com',
-      pass: 'alexanderjpass',
-      icon: AppIcons.storefront,
-    ),
-    (
-      role: 'Pengusaha',
-      subtitle: 'Menunggu verifikasi',
-      email: 'ava.taylor@x.dummyjson.com',
-      pass: 'avatpass',
-      icon: AppIcons.clock,
-    ),
-    (
-      role: 'Penyewa',
-      subtitle: 'Akun pelanggan',
-      email: 'avery.perez@x.dummyjson.com',
-      pass: 'averyppass',
-      icon: AppIcons.user,
-    ),
-  ];
 
   @override
   void dispose() {
@@ -79,7 +40,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     try {
-      // Email → username (GET /users/filter) → POST /auth/login → token ke SharedPreferences.
+      // Mola API: POST /login {email, password} langsung
       final user = await ref.read(authStateProvider.notifier).login(
             _emailController.text.trim(),
             _passwordController.text,
@@ -327,83 +288,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                           ),
                           const SizedBox(height: 16),
-                          Container(
-                            decoration: BoxDecoration(
-                              color: colors.surface,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: borderColor),
-                            ),
-                            child: Column(
-                              children: [
-                                InkWell(
-                                  borderRadius: BorderRadius.circular(14),
-                                  onTap: () => setState(
-                                    () => _showDemoAccounts = !_showDemoAccounts,
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          AppIcons.users,
-                                          size: 18,
-                                          color: colors.primary,
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: Text(
-                                            'Gunakan akun demo',
-                                            style: textTheme.labelLarge?.copyWith(
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                        Text(
-                                          '${_demoAccounts.length} peran',
-                                          style: textTheme.bodySmall?.copyWith(color: mutedText),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Transform.rotate(
-                                          angle: _showDemoAccounts ? math.pi / 2 : 0,
-                                          child: Icon(
-                                            AppIcons.caretRight,
-                                            size: 16,
-                                            color: mutedText,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                AnimatedCrossFade(
-                                  firstChild: const SizedBox.shrink(),
-                                  secondChild: Column(
-                                    children: [
-                                      Divider(height: 1, color: borderColor),
-                                      Padding(
-                                        padding: const EdgeInsets.all(8),
-                                        child: Column(
-                                          children: [
-                                            for (final acc in _demoAccounts)
-                                              _buildDemoAccountTile(
-                                                role: acc.role,
-                                                subtitle: acc.subtitle,
-                                                email: acc.email,
-                                                pass: acc.pass,
-                                                icon: acc.icon,
-                                              ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  crossFadeState: _showDemoAccounts
-                                      ? CrossFadeState.showSecond
-                                      : CrossFadeState.showFirst,
-                                  duration: const Duration(milliseconds: 200),
-                                ),
-                              ],
-                            ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Belum punya akun? ',
+                                style: textTheme.bodyMedium?.copyWith(color: mutedText),
+                              ),
+                              TextButton(
+                                onPressed: () => context.go('/auth/register'),
+                                child: const Text('Daftar'),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -413,104 +309,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             );
           },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDemoAccountTile({
-    required String role,
-    required String subtitle,
-    required String email,
-    required String pass,
-    required IconData icon,
-  }) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final textTheme = theme.textTheme;
-    final isSelected = _emailController.text.trim() == email;
-
-    return Material(
-      color: isSelected
-          ? colors.primaryContainer.withValues(alpha: 0.45)
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: _isLoading
-            ? null
-            : () => setState(() {
-                  _emailController.text = email;
-                  _passwordController.text = pass;
-                  _errorMessage = null;
-                }),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          child: Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? colors.primary
-                      : theme.scaffoldBackgroundColor,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(
-                  icon,
-                  size: 16,
-                  color: isSelected ? colors.onPrimary : colors.onSurface.withValues(alpha: 0.7),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          role,
-                          style: textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: colors.onSurface,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            '· $subtitle',
-                            style: textTheme.bodySmall?.copyWith(
-                              color: colors.onSurface.withValues(alpha: 0.6),
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      email,
-                      style: textTheme.bodySmall?.copyWith(
-                        fontSize: 11,
-                        color: colors.onSurface.withValues(alpha: 0.55),
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                isSelected ? AppIcons.checkCircle : AppIcons.caretRight,
-                size: 16,
-                color: isSelected
-                    ? colors.primary
-                    : colors.onSurface.withValues(alpha: 0.35),
-              ),
-            ],
-          ),
         ),
       ),
     );

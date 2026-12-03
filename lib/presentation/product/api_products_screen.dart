@@ -1,11 +1,14 @@
 // lib/presentation/product/api_products_screen.dart
 //
-// CRUD produk ke DummyJSON memakai endpoint /auth/products (wajib Bearer
-// token hasil login yang diambil dari SharedPreferences):
-//   GET    /auth/products         → daftar (Read)
-//   POST   /auth/products/add     → tambah (Create)
-//   PUT    /auth/products/{id}    → ubah   (Update)
-//   DELETE /auth/products/{id}    → hapus  (Delete)
+// CRUD produk ke Mola Store API memakai endpoint /products (wajib Bearer
+// token hasil login + role admin):
+//   GET    /products              → daftar (Read, dengan pagination & filter)
+//   POST   /products              → tambah (Create)
+//   PUT    /products/{id}         → ubah   (Update)
+//   DELETE /products/{id}         → hapus  (Delete)
+//   GET    /products/search       → cari
+//   GET    /products/category/{id} → filter kategori
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,15 +32,13 @@ class _ApiProductsScreenState extends ConsumerState<ApiProductsScreen> {
   static const _pageSize = 20;
 
   final _searchController = TextEditingController();
-  final List<ApiProduct> _products = [];
+  final List<MolaProduct> _products = [];
 
-  /// Produk hasil POST. DummyJSON tidak benar-benar menyimpannya, jadi
-  /// PUT/DELETE ke id ini akan 404 → perubahan cukup diterapkan secara lokal.
-  final Set<int> _createdLocally = {};
-
-  /// Jumlah produk yang sudah diambil dari server & total di server (untuk paginasi).
+  /// Produk hasil POST. Mola API menyimpan data, jadi ID dari server valid.
   int _fetched = 0;
   int _serverTotal = 0;
+  int _currentPage = 1;
+  int? _filterCategoryId;
   bool _loading = true;
   bool _loadingMore = false;
   String? _error;
@@ -65,20 +66,23 @@ class _ApiProductsScreenState extends ConsumerState<ApiProductsScreen> {
       }
     });
     try {
-      final page = await ProductService.fetchApiProducts(
-        limit: _pageSize,
-        skip: more ? _fetched : 0,
-        query: _searchController.text,
+      final page = await ProductService.fetchProducts(
+        page: more ? _currentPage + 1 : 1,
+        perPage: _pageSize,
+        search: _searchController.text.isNotEmpty ? _searchController.text : null,
+        categoryId: _filterCategoryId,
       );
       if (!mounted) return;
       setState(() {
         if (!more) {
-          _products.removeWhere((p) => !_createdLocally.contains(p.id));
+          _products.clear();
           _fetched = 0;
+          _currentPage = 1;
         }
         _products.addAll(page.products);
         _fetched += page.products.length;
-        _serverTotal = page.total;
+        _serverTotal = page.pagination.total;
+        _currentPage = page.pagination.currentPage;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -100,47 +104,41 @@ class _ApiProductsScreenState extends ConsumerState<ApiProductsScreen> {
     await _run(() async {
       final created = await ProductService.createApiProduct(data);
       setState(() {
-        _createdLocally.add(created.id);
         _products.insert(0, created);
+        _fetched++;
+        _serverTotal++;
       });
-      _snack('Produk "${created.title}" ditambahkan (id ${created.id})');
+      _snack('Produk "${created.name}" ditambahkan (id ${created.id})');
     });
   }
 
   // -------------------------------------------------------------- UPDATE (PUT)
-  Future<void> _edit(ApiProduct product) async {
+  Future<void> _edit(MolaProduct product) async {
     final data = await _openForm(initial: product);
     if (data == null) return;
     await _run(() async {
-      ApiProduct updated;
+      MolaProduct updated;
       try {
         updated = await ProductService.updateApiProduct(product.id, data);
       } on ApiException catch (e) {
-        if (!(e.isNotFound && _createdLocally.contains(product.id))) rethrow;
-        updated = product.copyWith(
-          title: data['title'] as String,
-          description: data['description'] as String,
-          price: data['price'] as num,
-          stock: data['stock'] as int,
-          category: data['category'] as String,
-          brand: data['brand'] as String?,
-        );
+        if (e.isNotFound) rethrow;
+        updated = product;
       }
       setState(() {
         final i = _products.indexWhere((p) => p.id == product.id);
         if (i != -1) _products[i] = updated;
       });
-      _snack('Produk "${updated.title}" diperbarui');
+      _snack('Produk "${updated.name}" diperbarui');
     });
   }
 
   // ----------------------------------------------------------- DELETE (DELETE)
-  Future<void> _delete(ApiProduct product) async {
+  Future<void> _delete(MolaProduct product) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus Produk'),
-        content: Text('Hapus "${product.title}"?'),
+        content: Text('Hapus "${product.name}"?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
           FilledButton(
@@ -154,24 +152,18 @@ class _ApiProductsScreenState extends ConsumerState<ApiProductsScreen> {
     if (ok != true) return;
 
     await _run(() async {
-      bool deleted;
-      try {
-        deleted = await ProductService.deleteApiProduct(product.id);
-      } on ApiException catch (e) {
-        if (!(e.isNotFound && _createdLocally.contains(product.id))) rethrow;
-        deleted = true;
-      }
+      final deleted = await ProductService.deleteApiProduct(product.id);
       if (!deleted) throw const ApiException('Server tidak mengonfirmasi penghapusan');
       setState(() {
         _products.removeWhere((p) => p.id == product.id);
-        _createdLocally.remove(product.id);
+        _fetched--;
+        _serverTotal--;
       });
-      _snack('Produk "${product.title}" dihapus');
+      _snack('Produk "${product.name}" dihapus');
     });
   }
 
   // ------------------------------------------------------------------ helpers
-  /// Jalankan aksi tulis dengan loading overlay & penanganan error.
   Future<void> _run(Future<void> Function() action) async {
     showDialog<void>(
       context: context,
@@ -213,7 +205,7 @@ class _ApiProductsScreenState extends ConsumerState<ApiProductsScreen> {
       ));
   }
 
-  Future<Map<String, dynamic>?> _openForm({ApiProduct? initial}) {
+  Future<Map<String, dynamic>?> _openForm({MolaProduct? initial}) {
     return Navigator.of(context).push<Map<String, dynamic>>(
       MaterialPageRoute(fullscreenDialog: true, builder: (_) => ApiProductFormScreen(initial: initial)),
     );
@@ -223,7 +215,7 @@ class _ApiProductsScreenState extends ConsumerState<ApiProductsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Produk (DummyJSON)')),
+      appBar: AppBar(title: const Text('Produk (Mola API)')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _loading ? null : _create,
         icon: const Icon(AppIcons.plus),
@@ -301,7 +293,7 @@ class _ApiProductsScreenState extends ConsumerState<ApiProductsScreen> {
 }
 
 class _ProductTile extends StatelessWidget {
-  final ApiProduct product;
+  final MolaProduct product;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   const _ProductTile({required this.product, required this.onEdit, required this.onDelete});
@@ -309,7 +301,7 @@ class _ProductTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final thumb = product.thumbnail;
+    final thumb = product.image;
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
@@ -328,9 +320,9 @@ class _ProductTile extends StatelessWidget {
                   ),
           ),
         ),
-        title: Text(product.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(
-          '\$${product.price} · Stok ${product.stock}${product.category.isEmpty ? '' : ' · ${product.category}'}',
+          'Rp${product.price.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')} · Stok ${product.stock}${product.category?.name.isEmpty == false ? ' · ${product.category?.name}' : ''}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -349,7 +341,7 @@ class _ProductTile extends StatelessWidget {
 
 /// Form tambah/ubah produk. Mengembalikan body JSON untuk POST/PUT.
 class ApiProductFormScreen extends StatefulWidget {
-  final ApiProduct? initial;
+  final MolaProduct? initial;
   const ApiProductFormScreen({super.key, this.initial});
 
   @override
@@ -358,16 +350,17 @@ class ApiProductFormScreen extends StatefulWidget {
 
 class _ApiProductFormScreenState extends State<ApiProductFormScreen> {
   final _formKey = GlobalKey<FormState>();
-  late final _title = TextEditingController(text: widget.initial?.title);
+  late final _name = TextEditingController(text: widget.initial?.name);
   late final _description = TextEditingController(text: widget.initial?.description);
   late final _price = TextEditingController(text: widget.initial?.price.toString());
   late final _stock = TextEditingController(text: widget.initial?.stock.toString());
-  late final _category = TextEditingController(text: widget.initial?.category);
-  late final _brand = TextEditingController(text: widget.initial?.brand);
+  late final _sku = TextEditingController(text: widget.initial?.sku);
+  late final _categoryId = TextEditingController(text: widget.initial?.categoryId.toString());
+  late final _weight = TextEditingController(text: widget.initial?.weight.toString());
 
   @override
   void dispose() {
-    for (final c in [_title, _description, _price, _stock, _category, _brand]) {
+    for (final c in [_name, _description, _price, _stock, _sku, _categoryId, _weight]) {
       c.dispose();
     }
     super.dispose();
@@ -375,14 +368,15 @@ class _ApiProductFormScreenState extends State<ApiProductFormScreen> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    final brand = _brand.text.trim();
     Navigator.pop<Map<String, dynamic>>(context, {
-      'title': _title.text.trim(),
+      'name': _name.text.trim(),
       'description': _description.text.trim(),
-      'price': num.parse(_price.text.trim().replaceAll(',', '.')),
+      'price': int.parse(_price.text.trim().replaceAll('.', '').replaceAll(',', '')),
       'stock': int.parse(_stock.text.trim()),
-      'category': _category.text.trim(),
-      'brand': brand.isEmpty ? null : brand,
+      'sku': _sku.text.trim().isEmpty ? null : _sku.text.trim(),
+      'category_id': int.parse(_categoryId.text.trim()),
+      'weight': double.parse(_weight.text.trim().replaceAll(',', '.')),
+      'is_active': true,
     });
   }
 
@@ -400,7 +394,7 @@ class _ApiProductFormScreenState extends State<ApiProductFormScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             TextFormField(
-              controller: _title,
+              controller: _name,
               decoration: const InputDecoration(labelText: 'Nama Produk'),
               textInputAction: TextInputAction.next,
               validator: (v) => validateRequired(v, 'Nama produk'),
@@ -420,10 +414,10 @@ class _ApiProductFormScreenState extends State<ApiProductFormScreen> {
                 Expanded(
                   child: TextFormField(
                     controller: _price,
-                    decoration: const InputDecoration(labelText: 'Harga (USD)', prefixText: '\$ '),
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'Harga (IDR)', prefixText: 'Rp '),
+                    keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.next,
-                    validator: validateDecimalPrice,
+                    validator: (v) => validateRequired(v, 'Harga'),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -433,24 +427,42 @@ class _ApiProductFormScreenState extends State<ApiProductFormScreen> {
                     decoration: const InputDecoration(labelText: 'Stok'),
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.next,
-                    validator: validateStock,
+                    validator: (v) => validateRequired(v, 'Stok'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _sku,
+                    decoration: const InputDecoration(labelText: 'SKU (opsional)', hintText: 'contoh: PRD-001'),
+                    textInputAction: TextInputAction.next,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    controller: _categoryId,
+                    decoration: const InputDecoration(labelText: 'Category ID', hintText: 'contoh: 1'),
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                    validator: (v) => validateRequired(v, 'Category ID'),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
             TextFormField(
-              controller: _category,
-              decoration: const InputDecoration(labelText: 'Kategori', hintText: 'contoh: smartphones'),
-              textInputAction: TextInputAction.next,
-              validator: (v) => validateRequired(v, 'Kategori'),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _brand,
-              decoration: const InputDecoration(labelText: 'Merek (opsional)'),
+              controller: _weight,
+              decoration: const InputDecoration(labelText: 'Berat (kg)', hintText: 'contoh: 0.5'),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _submit(),
+              validator: (v) => validateRequired(v, 'Berat'),
             ),
             const SizedBox(height: 24),
             FilledButton.icon(

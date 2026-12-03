@@ -1,9 +1,9 @@
 // lib/data/services/product_service.dart
 //
-// Semua data produk berasal dari API DummyJSON lewat endpoint /auth/products
-// (wajib Bearer token hasil login). Field khusus sewa yang tidak ada di
-// DummyJSON (toko, tarif per hari/minggu, aturan sewa) ditambahkan oleh
-// RentalCatalog (lib/core/constants/rental_catalog.dart).
+// Produk dari Mola Store API (https://mola.forloop.my.id/api).
+// Endpoint produk & kategori publik (tidak butuh token).
+// Field khusus sewa (toko, tarif, aturan) dari RentalCatalog.
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/api_constants.dart';
@@ -13,7 +13,7 @@ import '../models/api_models.dart';
 import '../models/product.dart';
 import 'api_client.dart';
 
-/// Katalog sewa: produk & kategori DummyJSON yang disewakan.
+/// Katalog sewa: produk & kategori Mola yang disewakan.
 class Catalog {
   final List<Product> products;
   final List<Category> categories;
@@ -30,40 +30,39 @@ class Catalog {
 }
 
 class ProductService {
-  static const _catalogFields =
-      'id,title,description,price,stock,category,brand,thumbnail,rating,images,availabilityStatus,reviews';
-  static const _crudFields = 'id,title,description,price,stock,category,brand,thumbnail,rating';
-
   // ===========================================================================
-  // Katalog sewa (Read)
+  // Katalog sewa (Read) - Endpoint publik
   // ===========================================================================
 
-  /// GET /auth/products?limit=0 + GET /auth/products/categories, lalu disaring
-  /// ke kategori yang disewakan dan dilengkapi data sewa.
+  /// GET /products?limit=0 + GET /categories, lalu disaring ke kategori
+  /// yang disewakan dan dilengkapi data sewa (tarif, vendor, aturan).
   static Future<Catalog> fetchCatalog() async {
     final results = await Future.wait([
-      ApiClient.get(ApiConstants.products, query: {'limit': '0', 'select': _catalogFields}),
-      ApiClient.get(ApiConstants.productCategories),
+      ApiClient.get(ApiConstants.products, query: {'per_page': '100'}),
+      ApiClient.get(ApiConstants.categories),
     ]);
 
-    final page = ApiProductPage.fromJson(results[0] as Map<String, dynamic>);
-    final products = page.products.map(toRentalProduct).whereType<Product>().toList();
+    final productList = ProductListData.fromJson(results[0] as Map<String, dynamic>);
+    final products = productList.products
+        .map(toRentalProduct)
+        .whereType<Product>()
+        .toList();
 
     final categories = (results[1] as List<dynamic>)
-        .map((e) => ApiCategory.fromJson(e as Map<String, dynamic>))
-        .where((c) => RentalCatalog.isRentable(c.slug))
+        .map((e) => MolaCategory.fromJson(e as Map<String, dynamic>))
+        .where((c) => RentalCatalog.isRentableByMolaId(c.id))
         .map((c) => Category(
-              id: c.slug,
-              nama: RentalCatalog.labelFor(c.slug),
+              id: '${c.id}',
+              nama: RentalCatalog.labelForMolaId(c.id) ?? c.name,
               icon: '',
-              deskripsi: c.name, // nama asli dari API
+              deskripsi: c.description ?? c.name,
             ))
         .toList();
 
     return Catalog(products: products, categories: categories);
   }
 
-  /// GET /auth/products/{id} → produk sewa (detail lengkap).
+  /// GET /products/{id} → produk sewa (detail lengkap).
   static Future<Product> fetchProduct(String id) async {
     final apiId = int.tryParse(id);
     if (apiId == null) throw const ApiException('Produk tidak ditemukan', statusCode: 404);
@@ -74,75 +73,115 @@ class ProductService {
     return product;
   }
 
-  /// Ubah produk DummyJSON → produk sewa. Null jika kategorinya tidak disewakan.
-  static Product? toRentalProduct(ApiProduct p) {
-    final rental = RentalCatalog.categories[p.category];
+  /// GET /products?search=&category_id=&min_price=&max_price=&page=
+  static Future<ProductListData> fetchProducts({
+    int page = 1,
+    int perPage = 20,
+    String? search,
+    int? categoryId,
+    int? minPrice,
+    int? maxPrice,
+  }) async {
+    final query = <String, String>{
+      'page': '$page',
+      'per_page': '$perPage',
+    };
+    if (search != null && search.isNotEmpty) query['search'] = search;
+    if (categoryId != null) query['category_id'] = '$categoryId';
+    if (minPrice != null) query['min_price'] = '$minPrice';
+    if (maxPrice != null) query['max_price'] = '$maxPrice';
+
+    final json = await ApiClient.get(ApiConstants.products, query: query);
+    return ProductListData.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// GET /products/search?keyword=
+  static Future<ProductListData> searchProducts(String keyword, {int page = 1, int perPage = 20}) async {
+    final json = await ApiClient.get(
+      ApiConstants.productSearch,
+      query: {'keyword': keyword, 'page': '$page', 'per_page': '$perPage'},
+    );
+    return ProductListData.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// GET /products/category/{categoryId}
+  static Future<ProductListData> fetchProductsByCategory(int categoryId, {int page = 1, int perPage = 20}) async {
+    final json = await ApiClient.get(
+      '${ApiConstants.productsByCategory}/$categoryId',
+      query: {'page': '$page', 'per_page': '$perPage'},
+    );
+    return ProductListData.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// GET /categories
+  static Future<List<MolaCategory>> fetchCategories() async {
+    final json = await ApiClient.get(ApiConstants.categories);
+    return (json as List<dynamic>)
+        .map((e) => MolaCategory.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// GET /categories/{id}
+  static Future<MolaCategory> fetchCategory(int id) async {
+    final json = await ApiClient.get('${ApiConstants.categoryById}/$id');
+    return MolaCategory.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// GET /products/{id} (detail produk Mola)
+  static Future<MolaProduct> fetchApiProduct(int id) async {
+    final json = await ApiClient.get('${ApiConstants.productById}/$id');
+    return MolaProduct.fromJson(json as Map<String, dynamic>);
+  }
+
+  // ===========================================================================
+  // CRUD Produk (Admin only - butuh Bearer token + admin role)
+  // ===========================================================================
+
+  /// POST /products (Create)
+  static Future<MolaProduct> createApiProduct(Map<String, dynamic> data) async {
+    final json = await ApiClient.post(ApiConstants.products, body: data);
+    return MolaProduct.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// PUT /products/{id} (Update)
+  static Future<MolaProduct> updateApiProduct(int id, Map<String, dynamic> data) async {
+    final json = await ApiClient.put('${ApiConstants.productById}/$id', body: data);
+    return MolaProduct.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// DELETE /products/{id} (Delete)
+  static Future<bool> deleteApiProduct(int id) async {
+    final json = await ApiClient.delete('${ApiConstants.productById}/$id');
+    return json is Map && json['success'] == true;
+  }
+
+  // ===========================================================================
+  // Mapping MolaProduct → Product (Rental)
+  // ===========================================================================
+
+  /// Ubah produk Mola → produk sewa. Null jika kategorinya tidak disewakan.
+  static Product? toRentalProduct(MolaProduct p) {
+    final rental = RentalCatalog.getByMolaCategoryId(p.categoryId);
     if (rental == null) return null;
 
     final hargaPerHari = RentalCatalog.hargaPerHari(p.price);
-    final habis = p.stock <= 0 || p.availabilityStatus == 'Out of Stock';
+    final habis = p.stock <= 0 || p.isActive == false;
     return Product(
       id: '${p.id}',
       vendorId: rental.vendorId,
-      categoryId: p.category,
-      nama: p.title,
+      categoryId: '${p.categoryId}',
+      nama: p.name,
       deskripsi: p.description,
-      foto: p.images.isNotEmpty ? p.images : [?p.thumbnail],
+      foto: p.image != null ? [p.image!] : [],
       hargaPerHari: hargaPerHari,
       hargaPerMinggu: hargaPerHari * RentalCatalog.hariBayarPerMinggu,
       stok: p.stock,
-      // Stok habis di API = semua unit sedang disewa.
       status: habis ? AppConstants.statusDisewa : AppConstants.statusTersedia,
       aturanKhusus: rental.aturanKhusus,
-      ratingRata: (p.rating ?? 0).toDouble(),
-      totalReview: p.reviews.length,
-      createdAt: '',
+      ratingRata: 0.0, // Mola API tidak return rating di list produk
+      totalReview: 0,
+      createdAt: p.createdAt ?? '',
     );
-  }
-
-  // ===========================================================================
-  // CRUD produk (/auth/products → wajib Bearer token)
-  // Catatan: DummyJSON hanya MENSIMULASIKAN perubahan; data di server tidak
-  // benar-benar tersimpan, jadi UI memakai hasil response untuk update list.
-  // ===========================================================================
-
-  /// GET /auth/products?limit=&skip=&q= (Read)
-  static Future<ApiProductPage> fetchApiProducts({int limit = 20, int skip = 0, String? query}) async {
-    final hasQuery = query != null && query.trim().isNotEmpty;
-    final json = await ApiClient.get(
-      hasQuery ? '${ApiConstants.products}/search' : ApiConstants.products,
-      query: {
-        'limit': '$limit',
-        'skip': '$skip',
-        'select': _crudFields,
-        if (hasQuery) 'q': query.trim(),
-      },
-    );
-    return ApiProductPage.fromJson(json as Map<String, dynamic>);
-  }
-
-  /// GET /auth/products/{id} (Read detail)
-  static Future<ApiProduct> fetchApiProduct(int id) async {
-    final json = await ApiClient.get('${ApiConstants.products}/$id');
-    return ApiProduct.fromJson(json as Map<String, dynamic>);
-  }
-
-  /// POST /auth/products/add (Create)
-  static Future<ApiProduct> createApiProduct(Map<String, dynamic> data) async {
-    final json = await ApiClient.post(ApiConstants.addProduct, body: data);
-    return ApiProduct.fromJson(json as Map<String, dynamic>);
-  }
-
-  /// PUT /auth/products/{id} (Update)
-  static Future<ApiProduct> updateApiProduct(int id, Map<String, dynamic> data) async {
-    final json = await ApiClient.put('${ApiConstants.products}/$id', body: data);
-    return ApiProduct.fromJson(json as Map<String, dynamic>);
-  }
-
-  /// DELETE /auth/products/{id} (Delete). Mengembalikan true jika `isDeleted`.
-  static Future<bool> deleteApiProduct(int id) async {
-    final json = await ApiClient.delete('${ApiConstants.products}/$id');
-    return json is Map && json['isDeleted'] == true;
   }
 }
 
@@ -157,7 +196,7 @@ final catalogProvider = FutureProvider<Catalog>(
   retry: (_, _) => null,
 );
 
-/// Detail produk: pakai katalog jika sudah dimuat, jika belum GET /auth/products/{id}.
+/// Detail produk: pakai katalog jika sudah dimuat, jika belum GET /products/{id}.
 final productDetailProvider = FutureProvider.autoDispose.family<Product, String>(
   (ref, id) async {
     final cached = ref.read(catalogProvider).value?.byId(id);

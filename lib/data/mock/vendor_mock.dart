@@ -4,7 +4,7 @@
 // rekening, koordinat, maupun opsi pengambilan. `userId` = id user DummyJSON
 // pemilik toko; akun yang memiliki toko otomatis berperan sebagai pengusaha.
 import 'dart:math';
-import '../models/vendor.dart';
+import '../../../data/models/vendor.dart';
 
 final List<Vendor> mockVendors = [
   Vendor(

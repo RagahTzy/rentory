@@ -20,6 +20,39 @@ String homePathFor(User user) {
 @immutable
 sealed class AuthState {
   const AuthState();
+  
+  T when<T>({
+    required T Function(User user, MolaProfile? profile) authenticated,
+    required T Function() unauthenticated,
+    required T Function() initial,
+    required T Function() loading,
+    required T Function(String message) error,
+  }) {
+    switch (this) {
+      case Authenticated(:final user, :final profile):
+        return authenticated(user, profile);
+      case Unauthenticated():
+        return unauthenticated();
+      case Initial():
+        return initial();
+      case Loading():
+        return loading();
+      case AuthError(:final message):
+        return error(message);
+    }
+  }
+  
+  T maybeWhen<T>({
+    required T Function(User user, MolaProfile? profile) authenticated,
+    required T Function() orElse,
+  }) {
+    switch (this) {
+      case Authenticated(:final user, :final profile):
+        return authenticated(user, profile);
+      default:
+        return orElse();
+    }
+  }
 }
 
 class Initial extends AuthState {
@@ -33,8 +66,8 @@ class Loading extends AuthState {
 class Authenticated extends AuthState {
   final User user;
 
-  /// Profil lengkap dari DummyJSON (/auth/me). Null untuk akun lokal (users.json).
-  final ApiUser? profile;
+  /// Profil lengkap dari Mola API (/profile). Null jika gagal ambil.
+  final MolaProfile? profile;
   const Authenticated(this.user, {this.profile});
 }
 
@@ -53,12 +86,12 @@ class AuthNotifier extends Notifier<AuthState> {
   @override
   AuthState build() => const Initial();
 
-  void setUser(User user, {ApiUser? profile}) => state = Authenticated(user, profile: profile);
+  void setUser(User user, {MolaProfile? profile}) => state = Authenticated(user, profile: profile);
 
-  /// Login ke DummyJSON dengan email. Token disimpan ke SharedPreferences oleh AuthService.
+  /// Login ke Mola API dengan email. Token disimpan ke SharedPreferences oleh AuthService.
   Future<User> login(String email, String password) async {
     final session = await AuthService.loginWithApi(email, password);
-    state = Authenticated(session.user, profile: session.profile);
+    state = Authenticated(session.user, profile: session.profileApi);
     return session.user;
   }
 
@@ -71,7 +104,7 @@ class AuthNotifier extends Notifier<AuthState> {
         state = const Unauthenticated();
         return null;
       }
-      state = Authenticated(session.user, profile: session.profile);
+      state = Authenticated(session.user, profile: session.profileApi);
       return session.user;
     } catch (_) {
       state = const Unauthenticated();
@@ -79,10 +112,10 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
-  /// Ambil ulang profil dari /auth/me (pull-to-refresh di halaman Profil).
+  /// Ambil ulang profil dari /profile (pull-to-refresh di halaman Profil).
   Future<void> refreshProfile() async {
     final session = await AuthService.fetchCurrentUser();
-    state = Authenticated(session.user, profile: session.profile);
+    state = Authenticated(session.user, profile: session.profileApi);
   }
 
   /// Logout: hapus token dari SharedPreferences, lalu akhiri sesi.

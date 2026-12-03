@@ -61,20 +61,33 @@ abstract final class AppIcons {
   static const IconData phone = IconData(0xe3b8, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
   static const IconData plus = IconData(0xe3d4, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
   static const IconData receipt = IconData(0xe3ec, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData share = IconData(0xe406, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData shield = IconData(0xe40a, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData signOut = IconData(0xe42a, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData star = IconData(0xe46a, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData storefront = IconData(0xe470, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData tag = IconData(0xe478, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData textT = IconData(0xe48a, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData truck = IconData(0xe4b4, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData upload = IconData(0xe4be, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData user = IconData(0xe4c2, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData userCheck = IconData(0xeafa, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData users = IconData(0xe4d6, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData warning = IconData(0xe4e0, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData warningCircle = IconData(0xe4e2, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData wrench = IconData(0xe5d4, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-  static const IconData x = IconData(0xe4f6, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-}
+    static const IconData share = IconData(0xe406, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+    static const IconData shield = IconData(0xe40a, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+    static const IconData signOut = IconData(0xe42a, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+    static const IconData star = IconData(0xe46a, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+    static const IconData storefront = IconData(0xe470, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+    static const IconData tag = IconData(0xe478, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+    static const IconData textT = IconData(0xe48a, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+    static const IconData truck = IconData(0xe4b4, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+    static const IconData upload = IconData(0xe4be, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+    static const IconData user = IconData(0xe4c2, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+    static const IconData userCheck = IconData(0xeafa, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+    static const IconData users = IconData(0xe4d6, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+    static const IconData warning = IconData(0xe4e0, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+    static const IconData warningCircle = IconData(0xe4e2, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+    static const IconData wrench = IconData(0xe5d4, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+    static const IconData x = IconData(0xe4f6, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+
+    // Tambahan untuk Payment/Receipt
+      static const IconData download = IconData(0xe1fc, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+      static const IconData printer = IconData(0xe3c4, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+
+      // Tambahan untuk Vendor Dashboard
+        static const IconData threeDots = IconData(0xe3f2, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+        static const IconData trash = IconData(0xe20a, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+        static const IconData filter = IconData(0xe266, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+  
+        // Tambahan untuk Store Profile
+        static const IconData save = IconData(0xe3ec, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+        static const IconData camera = IconData(0xe2ca, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+      }

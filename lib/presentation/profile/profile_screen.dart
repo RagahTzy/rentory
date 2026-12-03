@@ -12,7 +12,7 @@ import '../../data/models/api_models.dart';
 import '../../data/models/user.dart';
 import '../../data/models/vendor.dart';
 
-/// Profil pengguna berdasarkan data GET https://dummyjson.com/auth/me.
+/// Profil pengguna berdasarkan data GET Mola API /profile.
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
@@ -90,7 +90,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ListTile(
                     leading: const Icon(AppIcons.package),
                     title: const Text('Kelola Produk (API)'),
-                    subtitle: const Text('CRUD produk DummyJSON'),
+                    subtitle: const Text('CRUD produk Mola API'),
                     trailing: const Icon(AppIcons.caretRight),
                     onTap: () => context.push('/api-products'),
                   ),
@@ -123,27 +123,34 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
 class _ProfileHeader extends StatelessWidget {
   final User user;
-  final ApiUser? profile;
+  final MolaProfile? profile;
   const _ProfileHeader({required this.user, this.profile});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final image = profile?.image;
-    return Column(
-      children: [
-        CircleAvatar(
-          radius: 44,
-          backgroundColor: theme.colorScheme.primaryContainer,
-          backgroundImage: image != null ? CachedNetworkImageProvider(image) : null,
-          child: image == null ? Icon(AppIcons.user, size: 40, color: theme.colorScheme.onPrimaryContainer) : null,
-        ),
-        const SizedBox(height: 12),
-        Text(user.nama, style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
-        if (profile != null)
-          Text('@${profile!.username}', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.outline)),
-        const SizedBox(height: 8),
-        Chip(
+      final theme = Theme.of(context);
+      final image = profile?.avatar;
+      return Column(
+        children: [
+          CircleAvatar(
+            radius: 44,
+            backgroundColor: theme.colorScheme.primaryContainer,
+            backgroundImage: image != null ? CachedNetworkImageProvider(image) : null,
+            child: image == null ? Icon(AppIcons.user, size: 40, color: theme.colorScheme.onPrimaryContainer) : null,
+          ),
+          const SizedBox(height: 12),
+          Text(user.nama, style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
+          (() {
+            final fullName = profile?.fullName;
+            if (fullName != null && fullName.isNotEmpty) {
+              return Text('@${fullName.replaceAll(' ', '').toLowerCase()}',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.outline));
+            }
+            return Text('@${user.email.split('@').first}',
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.outline));
+          })(),
+          const SizedBox(height: 8),
+          Chip(
           avatar: const Icon(AppIcons.userCheck, size: 16),
           label: Text(_roleLabel(user.role)),
           visualDensity: VisualDensity.compact,
@@ -161,7 +168,7 @@ class _ProfileHeader extends StatelessWidget {
 
 class _InfoCard extends StatelessWidget {
   final User user;
-  final ApiUser? profile;
+  final MolaProfile? profile;
   const _InfoCard({required this.user, this.profile});
 
   @override
@@ -172,9 +179,8 @@ class _InfoCard extends StatelessWidget {
       (AppIcons.phone, 'No. HP', user.noHp),
       if (p != null) ...[
         (AppIcons.user, 'Jenis Kelamin', p.gender == null ? null : (p.gender == 'female' ? 'Perempuan' : 'Laki-laki')),
-        (AppIcons.calendar, 'Tanggal Lahir', p.birthDate == null ? null : '${p.birthDate} (${p.age} tahun)'),
-        (AppIcons.buildings, 'Pekerjaan', p.company == null ? null : '${p.company!.title} — ${p.company!.name}'),
-        (AppIcons.hash, 'Role API', p.role),
+        (AppIcons.calendar, 'Tanggal Lahir', p.birthDate),
+        (AppIcons.mapPin, 'Alamat', [p.address, p.city, p.province, p.postalCode].where((s) => s?.isNotEmpty == true).join(', ')),
       ],
       (AppIcons.mapPin, 'Alamat', user.alamat),
     ].where((r) => r.$3 != null && r.$3!.isNotEmpty).toList();

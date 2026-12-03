@@ -20,8 +20,11 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Pembungkus `package:http`: membangun request, menyisipkan Bearer token
-/// dari SharedPreferences, mendekode response JSON, dan memetakan error.
+/// Pembungkus `package:http` untuk Mola Store API:
+/// - Menyisipkan header `api-key` di SEMUA request
+/// - Menyisipkan `Authorization: Bearer {token}` untuk endpoint privat
+/// - Menangani response wrapper `{success, message, data}` — mengembalikan `data` langsung
+/// - Memetakan error HTTP ke `ApiException`
 class ApiClient {
   static http.Client _client = http.Client();
 
@@ -37,7 +40,47 @@ class ApiClient {
   static Future<dynamic> put(String path, {Object? body, bool auth = true}) =>
       _send('PUT', path, body: body, auth: auth);
 
-  static Future<dynamic> delete(String path, {bool auth = true}) => _send('DELETE', path, auth: auth);
+  static Future<dynamic> delete(String path, {bool auth = true}) =>
+      _send('DELETE', path, auth: auth);
+
+  /// Khusus upload file (multipart/form-data) — jangan set Content-Type JSON.
+  static Future<dynamic> postMultipart(
+    String path, {
+    required Map<String, String> fields,
+    required List<http.MultipartFile> files,
+    bool auth = true,
+  }) async {
+    final uri = Uri.parse('${ApiConstants.baseUrl}$path');
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'api-key': ApiConstants.apiKey,
+    };
+
+    if (auth) {
+      final token = await TokenStorage.getAccessToken();
+      if (token == null) {
+        throw const ApiException('Sesi berakhir, silakan login kembali', statusCode: 401);
+      }
+      headers['Authorization'] = 'Bearer $token';
+    }
+
+    final request = http.MultipartRequest('POST', uri)
+      ..headers.addAll(headers)
+      ..fields.addAll(fields)
+      ..files.addAll(files);
+
+    final http.Response response;
+    try {
+      final streamed = await _client.send(request).timeout(ApiConstants.timeout);
+      response = await http.Response.fromStream(streamed);
+    } on TimeoutException {
+      throw const ApiException('Koneksi timeout, periksa jaringan Anda');
+    } on http.ClientException {
+      throw const ApiException('Tidak dapat terhubung ke server, periksa koneksi internet Anda');
+    }
+
+    return _decodeMolaResponse(response);
+  }
 
   static Future<dynamic> _send(
     String method,
@@ -45,12 +88,12 @@ class ApiClient {
     Map<String, String>? query,
     Object? body,
     bool auth = true,
-    bool retried = false,
   }) async {
     final uri = Uri.parse('${ApiConstants.baseUrl}$path').replace(queryParameters: query);
     final headers = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      'api-key': ApiConstants.apiKey,
     };
 
     if (auth) {
@@ -71,56 +114,69 @@ class ApiClient {
     } on TimeoutException {
       throw const ApiException('Koneksi timeout, periksa jaringan Anda');
     } on http.ClientException {
-      // http 1.x membungkus SocketException (offline / DNS gagal) menjadi ClientException.
       throw const ApiException('Tidak dapat terhubung ke server, periksa koneksi internet Anda');
     }
 
-    // Token kedaluwarsa → coba perbarui sekali dengan refresh token, lalu ulangi.
-    if (auth && response.statusCode == 401 && !retried && await refreshAccessToken()) {
-      return _send(method, path, query: query, body: body, auth: auth, retried: true);
-    }
-
-    return _decode(response);
+    // Mola API tidak punya refresh token endpoint.
+    // Jika 401, langsung lempar error — caller handle logout.
+    return _decodeMolaResponse(response);
   }
 
-  static dynamic _decode(http.Response response) {
-    dynamic data;
+  /// Decode response Mola API: `{success: bool, message: String, data: dynamic}`.
+  /// Sukses: kembalikan `data`.
+  /// Gagal: lempar `ApiException` dengan `message` dari server.
+  static dynamic _decodeMolaResponse(http.Response response) {
+    dynamic raw;
     if (response.body.isNotEmpty) {
       try {
-        data = jsonDecode(utf8.decode(response.bodyBytes));
+        raw = jsonDecode(utf8.decode(response.bodyBytes));
       } on FormatException {
-        data = null;
+        raw = null;
       }
     }
 
+    // HTTP 2xx tapi response body kosong / bukan JSON valid
     if (response.statusCode >= 200 && response.statusCode < 300) {
-      if (data == null) throw ApiException('Response tidak valid', statusCode: response.statusCode);
-      return data;
+      if (raw == null) {
+        // Beberapa endpoint (logout, delete) bisa return body kosong
+        return null;
+      }
+
+      // Response wrapper Mola: {success, message, data}
+      if (raw is Map<String, dynamic>) {
+        final success = raw['success'] == true;
+        final message = raw['message'] as String?;
+        final data = raw['data'];
+
+        if (success) {
+          return data; // Kembalikan data langsung (bisa null, Map, List, dll)
+        } else {
+          throw ApiException(message ?? 'Request gagal', statusCode: response.statusCode);
+        }
+      }
+
+      // Fallback: response tidak pakai wrapper (seharusnya tidak terjadi di Mola API)
+      return raw;
     }
 
-    final serverMessage = data is Map && data['message'] is String ? data['message'] as String : null;
+    // HTTP error (4xx, 5xx)
+    String? serverMessage;
+    if (raw is Map<String, dynamic>) {
+      serverMessage = raw['message'] as String?;
+      // Beberapa error mungkin tidak pakai wrapper, coba ambil 'error' atau 'errors'
+      serverMessage ??= raw['error'] as String?;
+      if (raw['errors'] is Map) {
+        final errors = raw['errors'] as Map;
+        final firstError = errors.values.first;
+        if (firstError is List && firstError.isNotEmpty) {
+          serverMessage = firstError.first.toString();
+        }
+      }
+    }
+
     throw ApiException(
       serverMessage ?? 'Request gagal (HTTP ${response.statusCode})',
       statusCode: response.statusCode,
     );
-  }
-
-  /// POST /auth/refresh. Mengembalikan true jika token baru berhasil disimpan.
-  static Future<bool> refreshAccessToken() async {
-    final refreshToken = await TokenStorage.getRefreshToken();
-    if (refreshToken == null) return false;
-    try {
-      final data = await post(
-        ApiConstants.refresh,
-        auth: false,
-        body: {'refreshToken': refreshToken, 'expiresInMins': ApiConstants.tokenExpiresInMins},
-      );
-      final access = data['accessToken'] as String?;
-      if (access == null) return false;
-      await TokenStorage.saveTokens(accessToken: access, refreshToken: data['refreshToken'] as String?);
-      return true;
-    } on ApiException {
-      return false;
-    }
   }
 }
