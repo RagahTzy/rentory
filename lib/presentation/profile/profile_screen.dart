@@ -85,6 +85,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   if (vendor != null) ...[
                     const SizedBox(height: 16),
                     _StoreCard(vendor: vendor),
+                  ] else if (user.role == AppConstants.rolePenyewa) ...[
+                    const SizedBox(height: 16),
+                    _RegisterStoreCard(),
                   ],
                   const SizedBox(height: 16),
                   ListTile(
@@ -243,6 +246,64 @@ class _StoreCard extends StatelessWidget {
               subtitle: Text(value, style: theme.textTheme.bodyMedium),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Card daftar toko baru untuk Penyewa yang mau jadi Pengusaha.
+class _RegisterStoreCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(AppIcons.storefront, color: theme.colorScheme.primary, size: 24),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Mau jadi Pengusaha?',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      Text(
+                        'Daftarkan toko Anda dan mulai sewa barang ke penyewa.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => context.push('/auth/vendor-register'),
+                icon: const Icon(AppIcons.plus),
+                label: const Text('Daftar Toko Sekarang'),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -5,6 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'core/theme/app_theme.dart';
 import 'core/routing/app_router.dart';
+import 'data/services/vendor_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,10 +14,13 @@ void main() async {
     // Initialize Hive for local storage
     await Hive.initFlutter();
 
+    // Open vendor box (store JSON, no adapter needed)
+    await VendorService.openBox();
+
     // Initialize date formatting (Indonesian locale)
     await initializeDateFormatting('id_ID', null);
     Intl.defaultLocale = 'id_ID';
-    // Data user & produk diambil dari API DummyJSON setelah login (tidak ada data lokal).
+    // Data user & produk diambil dari Mola Store API setelah login (tidak ada data lokal).
   } catch (e, st) {
     // Jangan crash diam-diam (layar kosong): tampilkan penyebabnya.
     FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st, library: 'rentory init'));

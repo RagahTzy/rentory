@@ -45,7 +45,7 @@ String? validatePrice(String? value) {
   return null;
 }
 
-/// Validate harga desimal (mis. harga USD di DummyJSON: 9.99)
+/// Validate harga desimal (mis. harga IDR di Mola API: 5499000)
 String? validateDecimalPrice(String? value) {
   if (value == null || value.trim().isEmpty) return 'Harga wajib diisi';
   final numVal = num.tryParse(value.trim().replaceAll(',', '.'));

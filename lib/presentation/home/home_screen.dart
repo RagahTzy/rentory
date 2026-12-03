@@ -20,7 +20,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _currentIndex = 0;
-  /// Slug kategori DummyJSON yang dipilih; null = semua.
+  /// Slug kategori Mola API yang dipilih; null = semua.
   String? _selectedCategory;
 
   /// Jumlah barang yang ditampilkan di "Barang Populer" (sisanya lewat Cari).
@@ -32,7 +32,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Katalog dari API DummyJSON (GET /auth/products + /auth/products/categories).
+    // Katalog dari Mola Store API (GET /products + /categories).
     final catalog = ref.watch(catalogProvider);
     final vendors = getActiveVendors();
 

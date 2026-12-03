@@ -24,6 +24,6 @@ abstract class User with _$User {
   factory User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);
 }
 
-// Dibentuk dari profil DummyJSON (/auth/me) oleh AuthService.userFromApi.
+// Dibentuk dari profil Mola Store API (/profile) oleh AuthService.userFromMola.
 // Password tidak pernah disimpan di model ini.
 // Catatan: AuthState ada di lib/core/auth/auth_state.dart (satu-satunya sumber).

@@ -5,7 +5,7 @@ import 'package:rentory/core/theme/app_icons.dart';
 
 import '../../data/models/product.dart';
 
-/// Foto produk dari CDN DummyJSON (di-cache), dengan placeholder bila kosong/gagal.
+/// Foto produk dari CDN Mola Store API (di-cache), dengan placeholder bila kosong/gagal.
 class ProductImage extends StatelessWidget {
   final String? url;
   final double iconSize;

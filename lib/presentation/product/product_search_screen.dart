@@ -20,7 +20,7 @@ class ProductSearchScreen extends ConsumerStatefulWidget {
 class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
   final _searchController = TextEditingController();
   String _query = '';
-  /// Slug kategori DummyJSON; null = semua.
+  /// Slug kategori Mola API; null = semua.
   String? _selectedCategory;
   static const int _priceCeiling = 10000000;
   int _minPrice = 0;

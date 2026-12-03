@@ -131,7 +131,7 @@ abstract class MolaProduct with _$MolaProduct {
     required int stock,
     required double weight, // kg
     @Default(true) bool isActive,
-    String? image, // Single image URL (bukan array seperti DummyJSON)
+    String? image, // Single image URL (bukan array seperti response DummyJSON lama)
     String? createdAt,
     String? updatedAt,
     // Relasi (opsional, tergantung include)

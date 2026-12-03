@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../presentation/auth/login_screen.dart';
 import '../../presentation/auth/register_screen.dart';
+import '../../presentation/auth/vendor_register_screen.dart';
 import '../../presentation/auth/forgot_password_screen.dart';
 import '../../presentation/home/home_screen.dart';
 import '../../presentation/product/product_detail_screen.dart';
@@ -105,6 +106,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(
               path: '/auth/register',
               builder: (context, state) => const RegisterScreen(),
+            ),
+            GoRoute(
+              path: '/auth/vendor-register',
+              builder: (context, state) => const VendorRegisterScreen(),
             ),
             GoRoute(
               path: '/auth/forgot-password',

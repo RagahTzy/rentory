@@ -13,8 +13,10 @@ import '../../core/constants/app_constants.dart';
 import '../mock/vendor_mock.dart';
 import '../models/api_models.dart';
 import '../models/user.dart';
+import '../models/vendor.dart';
 import 'api_client.dart';
 import 'token_storage.dart';
+import 'vendor_service.dart';
 
 /// Hasil sesi login Mola API: profil dari API + User internal aplikasi.
 class AuthSession {
@@ -75,7 +77,7 @@ class AuthService {
     final json = await ApiClient.get(ApiConstants.profile) as Map<String, dynamic>;
     final profileData = ProfileData.fromJson(json);
     await TokenStorage.saveProfile(json);
-    return _sessionFromProfileData(profileData);
+    return await _sessionFromProfileData(profileData);
   }
 
   /// Update profil pengguna.
@@ -147,7 +149,7 @@ class AuthService {
       final cached = await TokenStorage.getCachedProfile();
       if (cached == null) return null;
       final profileData = ProfileData.fromJson(cached);
-      return _sessionFromProfileData(profileData);
+      return await _sessionFromProfileData(profileData);
     }
   }
 
@@ -161,19 +163,28 @@ class AuthService {
     }
   }
 
-  static AuthSession _sessionFromProfileData(ProfileData data) {
-    return AuthSession(data.user, data.profile, userFromMola(data.user, data.profile));
+  static Future<AuthSession> _sessionFromProfileData(ProfileData data) async {
+    final user = await userFromMola(data.user, data.profile);
+    return AuthSession(data.user, data.profile, user);
   }
 
   /// Bentuk User aplikasi dari data Mola API.
   ///
   /// Role mapping:
   /// - Mola `role: 'admin'` → App `admin`
-  /// - Mola `role: 'customer'` + punya toko di vendor_mock → App `pengusaha`
+  /// - Mola `role: 'customer'` + punya toko di vendor_mock ATAU Hive (VendorService) → App `pengusaha`
   /// - Mola `role: 'customer'` tanpa toko → App `penyewa`
-  static User userFromMola(MolaUser apiUser, MolaProfile? profile) {
+  static Future<User> userFromMola(MolaUser apiUser, MolaProfile? profile) async {
     final id = '${apiUser.id}';
-    final vendor = apiUser.role == 'admin' ? null : getVendorByUserId(id);
+
+    // Cek vendor di mock DULU (untuk backward compat), lalu Hive (VendorService)
+    Vendor? vendor;
+    if (apiUser.role != 'admin') {
+      vendor = getVendorByUserId(id);
+      if (vendor == null) {
+        vendor = await VendorService.getVendorByUserId(id);
+      }
+    }
 
     final String role;
     final String status;
@@ -191,8 +202,8 @@ class AuthService {
     }
 
     // Nama: pakai profile.fullName kalau ada, fallback ke apiUser.name
-        final fullName = profile?.fullName;
-        final nama = (fullName != null && fullName.isNotEmpty) ? fullName : apiUser.name;
+    final fullName = profile?.fullName;
+    final nama = (fullName != null && fullName.isNotEmpty) ? fullName : apiUser.name;
     // No HP: pakai apiUser.phone atau profile phone (profile tidak punya phone terpisah)
     final noHp = apiUser.phone;
 

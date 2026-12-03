@@ -2,13 +2,13 @@
 
 > **Project**: Rentory v2 — Marketplace Sewa Barang Multi-Vendor
 > **Location**: `D:/Ragah_Mujahidin/kampus/catatan_semester_5/mola/rentory`
-> **Last Updated**: 2025-11-22
+> **Last Updated**: 2025-12-03
 
 ---
 
 ## 🎯 Project Overview
 
-**Rentory** adalah marketplace multi-vendor untuk sewa barang. Tiga role: **Penyewa** (cari & booking), **Pengusaha/Mitra** (kelola toko & transaksi), **Admin** (verifikasi & moderasi). **Auth & Products 100% dari API DummyJSON** (https://dummyjson.com) — tidak ada file JSON lokal. Data yang tidak ada di DummyJSON (toko, tarif sewa) adalah tambahan di `rental_catalog.dart` & `vendor_mock.dart`.
+**Rentory** adalah marketplace multi-vendor untuk sewa barang. Tiga role: **Penyewa** (cari & booking), **Pengusaha/Mitra** (kelola toko & transaksi), **Admin** (verifikasi & moderasi). **Auth & Products 100% dari Mola Store API** (https://mola.forloop.my.id/api, API Key `moL@-2026`) — tidak ada file JSON lokal. Data yang tidak ada di Mola API (toko, tarif sewa) adalah tambahan di `rental_catalog.dart` & `vendor_mock.dart`.
 
 ---
 
@@ -33,32 +33,34 @@ lib/
 ├── main.dart                          # App entry, providers, router
 ├── core/
 │   ├── constants/app_constants.dart   # Role, status, config keys
-│   ├── constants/api_constants.dart   # Endpoint DummyJSON
+│   ├── constants/api_constants.dart   # Endpoint Mola Store API
 │   ├── constants/rental_catalog.dart  # Tambahan sewa: kategori→toko, tarif Rp/hari, aturan
 │   ├── theme/app_theme.dart           # Light/Dark ThemeData
 │   ├── routing/app_router.dart        # All routes + redirect guards
 │   └── utils/                         # location, format, validation
 ├── data/
 │   ├── models/                        # Freezed models (*.freezed.dart, *.g.dart)
-│   │   ├── api_models.dart            # Response DummyJSON (LoginResponse, ApiUser, ApiProduct, ApiCategory)
-│   │   ├── user.dart                  # User aplikasi (dibentuk dari /auth/me)
-│   │   ├── product.dart               # Produk sewa (dibentuk dari /auth/products + RentalCatalog)
+│   │   ├── api_models.dart            # Response Mola API (LoginData, MolaUser, MolaProfile, MolaProduct, MolaCategory, Cart, History, Notification)
+│   │   ├── user.dart                  # User aplikasi (dibentuk dari /profile)
+│   │   ├── product.dart               # Produk sewa (dibentuk dari /products + RentalCatalog)
 │   │   └── vendor.dart
-│   ├── services/                      # SEMUA data user & produk dari API DummyJSON
-│   │   ├── api_client.dart            # HTTP wrapper + Bearer token + auto refresh
-│   │   ├── token_storage.dart         # Token di SharedPreferences
-│   │   ├── auth_service.dart          # /users/filter, /auth/login, /auth/me
-│   │   └── product_service.dart       # Katalog sewa + CRUD /auth/products, catalogProvider
+│   ├── services/                      # SEMUA data user & produk dari Mola Store API
+│   │   ├── api_client.dart            # HTTP wrapper + Bearer token + api-key header
+│   │   ├── token_storage.dart         # Token di SharedPreferences (format: "14|xxx", bukan JWT)
+│   │   ├── auth_service.dart          # /register, /login, /logout, /profile (GET/PUT), avatar
+│   │   ├── product_service.dart       # Katalog sewa + CRUD /products, catalogProvider
+│   │   ├── category_service.dart      # CRUD /categories (admin)
+│   │   └── vendor_service.dart        # Kelola vendor (mock/local storage)
 │   └── mock/
-│       └── vendor_mock.dart           # 4 toko (tambahan: DummyJSON tidak punya data toko)
+│       └── vendor_mock.dart           # 4 toko (tambahan: Mola API tidak punya data toko)
 └── presentation/
-    ├── auth/                          # Login, ForgotPassword (registrasi dihapus: akun dari DummyJSON)
+    ├── auth/                          # Login, Register, ForgotPassword
     ├── home/                          # HomeScreen (katalog, filter, nearby)
     ├── product/                       # ProductDetail, ProductSearch, ApiProducts (CRUD)
     ├── booking/                       # BookingCreate (placeholder)
     ├── rental/                        # (placeholder)
     ├── payment/                       # (placeholder)
-    ├── profile/                       # Profile (data /auth/me + toko), logout
+    ├── profile/                       # Profile (data /profile + toko), logout
     ├── vendor/                        # VendorDashboard + sub-screens (placeholder)
     ├── admin/                         # AdminDashboard + sub-screens (placeholder)
     ├── chat/                          # (placeholder)
@@ -77,7 +79,7 @@ lib/
 | 3 | **Lokasi "Dekat Saya"**: Haversine client-side | `location_utils.dart` → `vendor_mock.dart.getNearbyVendors()` |
 | 4 | **Koordinat**: Wajib `latitude`, `longitude` di vendor | `vendor_mock.dart` + `Vendor` model |
 | 5 | **Pengambilan**: 2 opsi (`ambil_di_toko` wajib, `diantar` opsional) | `Vendor.opsiPengambilan` list + `biayaAntarPerKm` + `radiusAntarMaxKm` |
-| 6 | **Backend**: API DummyJSON untuk Products & Auth (tanpa file JSON lokal) | `auth_service.dart`, `product_service.dart` → `api_client.dart`; toko di `vendor_mock.dart` |
+| 6 | **Backend**: Mola Store API untuk Auth & Products (tanpa file JSON lokal) | `auth_service.dart`, `product_service.dart` → `api_client.dart`; toko di `vendor_mock.dart` |
 | 7 | **Isolasi Data Vendor**: Setiap query pengusaha **harus** filter `vendor_id` | Enforced di repository/service layer, bukan UI |
 
 ---
@@ -134,7 +136,7 @@ flutter build apk --release
 
 ## 🚫 Don't Do
 
-- ❌ Jangan tambah file JSON lokal untuk user/produk — ambil dari API DummyJSON (data tambahan khusus sewa → `rental_catalog.dart`)
+- ❌ Jangan tambah file JSON lokal untuk user/produk — ambil dari **Mola Store API** (data tambahan khusus sewa → `rental_catalog.dart`)
 - ❌ Jangan hardcode `vendor_id` di UI — selalu dari auth state / provider
 - ❌ Jangan skip `build_runner` setelah ubah model Freezed
 - ❌ Jangan commit file `*.g.dart`, `*.freezed.dart` tanpa generate ulang
@@ -162,19 +164,26 @@ Guard di `app_router.dart` redirect:
 
 ---
 
-## 📦 Dummy Data Reference
+## 📦 Mola Store API Data Reference
 
-**Akun (API DummyJSON, login pakai email)** — role: `admin` DummyJSON → admin; pemilik toko di `vendor_mock.dart` → pengusaha; lainnya → penyewa:
-- `emily.johnson@x.dummyjson.com` / `emilyspass` (admin, id 1)
-- `olivia.wilson@x.dummyjson.com` / `oliviawpass` (pengusaha, vnd_001 aktif, id 6)
-- `alexander.jones@x.dummyjson.com` / `alexanderjpass` (pengusaha, vnd_002 aktif, id 7)
-- `ava.taylor@x.dummyjson.com` / `avatpass` (pengusaha, vnd_003 menunggu verifikasi, id 8)
-- `ethan.martinez@x.dummyjson.com` / `ethanmpass` (pengusaha, vnd_004 aktif, id 9)
-- `avery.perez@x.dummyjson.com` / `averyppass` (penyewa, id 16)
+**API**: `https://mola.forloop.my.id/api` dengan header `api-key: moL@-2026`
 
-**Produk (API DummyJSON `/auth/products`)** — hanya kategori di `RentalCatalog.categories` (smartphones, tablets, mobile-accessories → vnd_001; sports-accessories, sunglasses → vnd_002; laptops → vnd_003; vehicle, motorcycle → vnd_004). Tarif = 1% harga USD × Rp16.000 per hari (min Rp10.000), mingguan = 6× harian.
+**Role Mapping** (di `auth_service.dart:169-191`):
+- Mola `role: "admin"` → App `admin`
+- Mola `role: "customer"` + punya toko di `vendor_mock.dart` (match `userId`) → App `pengusaha`
+- Mola `role: "customer"` tanpa toko → App `penyewa`
 
-**vendor_mock.dart** — 4 toko lengkap: rekening, koordinat, kebijakan, opsi antar (`userId` = id user DummyJSON)
+**Akun**: **Tidak ada akun default** seperti DummyJSON. User harus **register sendiri** via `POST /register`:
+- `name`, `email`, `phone`, `password`, `password_confirmation`
+- Role default dari API: `"customer"`
+- Admin harus dibuat manual di backend Mola atau via register lalu update role di DB
+
+**Data Toko (`vendor_mock.dart`)** — 4 toko placeholder:
+- `userId` masih **placeholder** (`mola_vendor_1` sampai `mola_vendor_4`)
+- **WAJIB DIGANTI** dengan `id` user Mola API (integer sebagai string, mis. `'14'`, `'15'`) setelah register akun pengusaha
+- Mapping: `getVendorByUserId(user.id)` di `auth_service.dart`
+
+**Produk** — dari `GET /products` (harga jual IDR, stok, kategori dinamis). Tarif sewa dihitung lokal via `RentalCatalog.hargaPerHari(price)`.
 
 ---
 
@@ -207,10 +216,11 @@ Priority screens to build:
 ## 🐛 Known Issues / TODO
 
 - [x] `build_runner` sudah jalan (Freezed 4 + json_serializable, `build.yaml` → `field_rename: snake`)
-- [ ] Haversine di `vendor_mock.dart` pakai `dart:math` — OK
+- [x] Migrasi DummyJSON → Mola Store API (core, auth, product, models)
+- [ ] `vendor_mock.dart` userId placeholder — perlu diganti ID Mola API real setelah register
 - [ ] Placeholder screens banyak — perlu implementasi bertahap
-- [ ] Mock booking/rental/chat/dll sudah dihapus (tidak terpakai) — Phase 3+ perlu membuat datanya lagi (lihat git history)
-- [ ] DummyJSON tidak menyimpan hasil POST/PUT/DELETE (simulasi) → data kembali seperti semula setelah refresh
+- [ ] Mock booking/rental/chat/dll sudah dihapus — Phase 3+ perlu membuat datanya lagi
+- [ ] Mola API tidak menyimpan hasil POST/PUT/DELETE (simulasi) → data kembali seperti semula setelah refresh
 
 ---
 

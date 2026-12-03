@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$BankAccount {
 
- String get bank; String get nomorRekening; String get atasNama;
+@HiveField(0) String get bank;@HiveField(1) String get nomorRekening;@HiveField(2) String get atasNama;
 /// Create a copy of BankAccount
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -54,7 +54,7 @@ abstract mixin class $BankAccountCopyWith<$Res>  {
   factory $BankAccountCopyWith(BankAccount value, $Res Function(BankAccount) _then) = _$BankAccountCopyWithImpl;
 @useResult
 $Res call({
- String bank, String nomorRekening, String atasNama
+@HiveField(0) String bank,@HiveField(1) String nomorRekening,@HiveField(2) String atasNama
 });
 
 
@@ -161,7 +161,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String bank,  String nomorRekening,  String atasNama)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@HiveField(0)  String bank, @HiveField(1)  String nomorRekening, @HiveField(2)  String atasNama)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _BankAccount() when $default != null:
 return $default(_that.bank,_that.nomorRekening,_that.atasNama);case _:
@@ -182,7 +182,7 @@ return $default(_that.bank,_that.nomorRekening,_that.atasNama);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String bank,  String nomorRekening,  String atasNama)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@HiveField(0)  String bank, @HiveField(1)  String nomorRekening, @HiveField(2)  String atasNama)  $default,) {final _that = this;
 switch (_that) {
 case _BankAccount():
 return $default(_that.bank,_that.nomorRekening,_that.atasNama);case _:
@@ -202,7 +202,7 @@ return $default(_that.bank,_that.nomorRekening,_that.atasNama);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String bank,  String nomorRekening,  String atasNama)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@HiveField(0)  String bank, @HiveField(1)  String nomorRekening, @HiveField(2)  String atasNama)?  $default,) {final _that = this;
 switch (_that) {
 case _BankAccount() when $default != null:
 return $default(_that.bank,_that.nomorRekening,_that.atasNama);case _:
@@ -217,12 +217,12 @@ return $default(_that.bank,_that.nomorRekening,_that.atasNama);case _:
 @JsonSerializable()
 
 class _BankAccount implements BankAccount {
-  const _BankAccount({required this.bank, required this.nomorRekening, required this.atasNama});
+  const _BankAccount({@HiveField(0) required this.bank, @HiveField(1) required this.nomorRekening, @HiveField(2) required this.atasNama});
   factory _BankAccount.fromJson(Map<String, dynamic> json) => _$BankAccountFromJson(json);
 
-@override final  String bank;
-@override final  String nomorRekening;
-@override final  String atasNama;
+@override@HiveField(0) final  String bank;
+@override@HiveField(1) final  String nomorRekening;
+@override@HiveField(2) final  String atasNama;
 
 /// Create a copy of BankAccount
 /// with the given fields replaced by the non-null parameter values.
@@ -259,7 +259,7 @@ abstract mixin class _$BankAccountCopyWith<$Res> implements $BankAccountCopyWith
   factory _$BankAccountCopyWith(_BankAccount value, $Res Function(_BankAccount) _then) = __$BankAccountCopyWithImpl;
 @override @useResult
 $Res call({
- String bank, String nomorRekening, String atasNama
+@HiveField(0) String bank,@HiveField(1) String nomorRekening,@HiveField(2) String atasNama
 });
 
 
@@ -292,7 +292,7 @@ as String,
 /// @nodoc
 mixin _$Vendor {
 
- String get id; String get userId; String get namaToko; String get deskripsi; String get logo; String get alamat; String get kota; double get latitude; double get longitude; String get kontak; String get jamOperasional; String get statusVerifikasi; String? get alasanTolak; BankAccount get rekening; int get tarifDendaPerHari; int get persenDeposit; String get kebijakanBatal; List<String> get opsiPengambilan; int get biayaAntarPerKm; double get radiusAntarMaxKm; double get ratingRata; int get totalReview; String get createdAt;
+@HiveField(0) String get id;@HiveField(1) String get userId;@HiveField(2) String get namaToko;@HiveField(3) String get deskripsi;@HiveField(4) String get logo;@HiveField(5) String get alamat;@HiveField(6) String get kota;@HiveField(7) double get latitude;@HiveField(8) double get longitude;@HiveField(9) String get kontak;@HiveField(10) String get jamOperasional;@HiveField(11) String get statusVerifikasi;@HiveField(12) String? get alasanTolak;@HiveField(13) BankAccount get rekening;@HiveField(14) int get tarifDendaPerHari;@HiveField(15) int get persenDeposit;@HiveField(16) String get kebijakanBatal;@HiveField(17) List<String> get opsiPengambilan;@HiveField(18) int get biayaAntarPerKm;@HiveField(19) double get radiusAntarMaxKm;@HiveField(20) double get ratingRata;@HiveField(21) int get totalReview;@HiveField(22) String get createdAt;
 /// Create a copy of Vendor
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -330,7 +330,7 @@ abstract mixin class $VendorCopyWith<$Res>  {
   factory $VendorCopyWith(Vendor value, $Res Function(Vendor) _then) = _$VendorCopyWithImpl;
 @useResult
 $Res call({
- String id, String userId, String namaToko, String deskripsi, String logo, String alamat, String kota, double latitude, double longitude, String kontak, String jamOperasional, String statusVerifikasi, String? alasanTolak, BankAccount rekening, int tarifDendaPerHari, int persenDeposit, String kebijakanBatal, List<String> opsiPengambilan, int biayaAntarPerKm, double radiusAntarMaxKm, double ratingRata, int totalReview, String createdAt
+@HiveField(0) String id,@HiveField(1) String userId,@HiveField(2) String namaToko,@HiveField(3) String deskripsi,@HiveField(4) String logo,@HiveField(5) String alamat,@HiveField(6) String kota,@HiveField(7) double latitude,@HiveField(8) double longitude,@HiveField(9) String kontak,@HiveField(10) String jamOperasional,@HiveField(11) String statusVerifikasi,@HiveField(12) String? alasanTolak,@HiveField(13) BankAccount rekening,@HiveField(14) int tarifDendaPerHari,@HiveField(15) int persenDeposit,@HiveField(16) String kebijakanBatal,@HiveField(17) List<String> opsiPengambilan,@HiveField(18) int biayaAntarPerKm,@HiveField(19) double radiusAntarMaxKm,@HiveField(20) double ratingRata,@HiveField(21) int totalReview,@HiveField(22) String createdAt
 });
 
 
@@ -466,7 +466,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String userId,  String namaToko,  String deskripsi,  String logo,  String alamat,  String kota,  double latitude,  double longitude,  String kontak,  String jamOperasional,  String statusVerifikasi,  String? alasanTolak,  BankAccount rekening,  int tarifDendaPerHari,  int persenDeposit,  String kebijakanBatal,  List<String> opsiPengambilan,  int biayaAntarPerKm,  double radiusAntarMaxKm,  double ratingRata,  int totalReview,  String createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@HiveField(0)  String id, @HiveField(1)  String userId, @HiveField(2)  String namaToko, @HiveField(3)  String deskripsi, @HiveField(4)  String logo, @HiveField(5)  String alamat, @HiveField(6)  String kota, @HiveField(7)  double latitude, @HiveField(8)  double longitude, @HiveField(9)  String kontak, @HiveField(10)  String jamOperasional, @HiveField(11)  String statusVerifikasi, @HiveField(12)  String? alasanTolak, @HiveField(13)  BankAccount rekening, @HiveField(14)  int tarifDendaPerHari, @HiveField(15)  int persenDeposit, @HiveField(16)  String kebijakanBatal, @HiveField(17)  List<String> opsiPengambilan, @HiveField(18)  int biayaAntarPerKm, @HiveField(19)  double radiusAntarMaxKm, @HiveField(20)  double ratingRata, @HiveField(21)  int totalReview, @HiveField(22)  String createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Vendor() when $default != null:
 return $default(_that.id,_that.userId,_that.namaToko,_that.deskripsi,_that.logo,_that.alamat,_that.kota,_that.latitude,_that.longitude,_that.kontak,_that.jamOperasional,_that.statusVerifikasi,_that.alasanTolak,_that.rekening,_that.tarifDendaPerHari,_that.persenDeposit,_that.kebijakanBatal,_that.opsiPengambilan,_that.biayaAntarPerKm,_that.radiusAntarMaxKm,_that.ratingRata,_that.totalReview,_that.createdAt);case _:
@@ -487,7 +487,7 @@ return $default(_that.id,_that.userId,_that.namaToko,_that.deskripsi,_that.logo,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String userId,  String namaToko,  String deskripsi,  String logo,  String alamat,  String kota,  double latitude,  double longitude,  String kontak,  String jamOperasional,  String statusVerifikasi,  String? alasanTolak,  BankAccount rekening,  int tarifDendaPerHari,  int persenDeposit,  String kebijakanBatal,  List<String> opsiPengambilan,  int biayaAntarPerKm,  double radiusAntarMaxKm,  double ratingRata,  int totalReview,  String createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@HiveField(0)  String id, @HiveField(1)  String userId, @HiveField(2)  String namaToko, @HiveField(3)  String deskripsi, @HiveField(4)  String logo, @HiveField(5)  String alamat, @HiveField(6)  String kota, @HiveField(7)  double latitude, @HiveField(8)  double longitude, @HiveField(9)  String kontak, @HiveField(10)  String jamOperasional, @HiveField(11)  String statusVerifikasi, @HiveField(12)  String? alasanTolak, @HiveField(13)  BankAccount rekening, @HiveField(14)  int tarifDendaPerHari, @HiveField(15)  int persenDeposit, @HiveField(16)  String kebijakanBatal, @HiveField(17)  List<String> opsiPengambilan, @HiveField(18)  int biayaAntarPerKm, @HiveField(19)  double radiusAntarMaxKm, @HiveField(20)  double ratingRata, @HiveField(21)  int totalReview, @HiveField(22)  String createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _Vendor():
 return $default(_that.id,_that.userId,_that.namaToko,_that.deskripsi,_that.logo,_that.alamat,_that.kota,_that.latitude,_that.longitude,_that.kontak,_that.jamOperasional,_that.statusVerifikasi,_that.alasanTolak,_that.rekening,_that.tarifDendaPerHari,_that.persenDeposit,_that.kebijakanBatal,_that.opsiPengambilan,_that.biayaAntarPerKm,_that.radiusAntarMaxKm,_that.ratingRata,_that.totalReview,_that.createdAt);case _:
@@ -507,7 +507,7 @@ return $default(_that.id,_that.userId,_that.namaToko,_that.deskripsi,_that.logo,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String userId,  String namaToko,  String deskripsi,  String logo,  String alamat,  String kota,  double latitude,  double longitude,  String kontak,  String jamOperasional,  String statusVerifikasi,  String? alasanTolak,  BankAccount rekening,  int tarifDendaPerHari,  int persenDeposit,  String kebijakanBatal,  List<String> opsiPengambilan,  int biayaAntarPerKm,  double radiusAntarMaxKm,  double ratingRata,  int totalReview,  String createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@HiveField(0)  String id, @HiveField(1)  String userId, @HiveField(2)  String namaToko, @HiveField(3)  String deskripsi, @HiveField(4)  String logo, @HiveField(5)  String alamat, @HiveField(6)  String kota, @HiveField(7)  double latitude, @HiveField(8)  double longitude, @HiveField(9)  String kontak, @HiveField(10)  String jamOperasional, @HiveField(11)  String statusVerifikasi, @HiveField(12)  String? alasanTolak, @HiveField(13)  BankAccount rekening, @HiveField(14)  int tarifDendaPerHari, @HiveField(15)  int persenDeposit, @HiveField(16)  String kebijakanBatal, @HiveField(17)  List<String> opsiPengambilan, @HiveField(18)  int biayaAntarPerKm, @HiveField(19)  double radiusAntarMaxKm, @HiveField(20)  double ratingRata, @HiveField(21)  int totalReview, @HiveField(22)  String createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Vendor() when $default != null:
 return $default(_that.id,_that.userId,_that.namaToko,_that.deskripsi,_that.logo,_that.alamat,_that.kota,_that.latitude,_that.longitude,_that.kontak,_that.jamOperasional,_that.statusVerifikasi,_that.alasanTolak,_that.rekening,_that.tarifDendaPerHari,_that.persenDeposit,_that.kebijakanBatal,_that.opsiPengambilan,_that.biayaAntarPerKm,_that.radiusAntarMaxKm,_that.ratingRata,_that.totalReview,_that.createdAt);case _:
@@ -522,38 +522,38 @@ return $default(_that.id,_that.userId,_that.namaToko,_that.deskripsi,_that.logo,
 @JsonSerializable()
 
 class _Vendor implements Vendor {
-  const _Vendor({required this.id, required this.userId, required this.namaToko, required this.deskripsi, required this.logo, required this.alamat, required this.kota, required this.latitude, required this.longitude, required this.kontak, required this.jamOperasional, required this.statusVerifikasi, this.alasanTolak, required this.rekening, required this.tarifDendaPerHari, required this.persenDeposit, required this.kebijakanBatal, required  List<String> opsiPengambilan, required this.biayaAntarPerKm, required this.radiusAntarMaxKm, required this.ratingRata, required this.totalReview, required this.createdAt}): _opsiPengambilan = opsiPengambilan;
+  const _Vendor({@HiveField(0) required this.id, @HiveField(1) required this.userId, @HiveField(2) required this.namaToko, @HiveField(3) required this.deskripsi, @HiveField(4) required this.logo, @HiveField(5) required this.alamat, @HiveField(6) required this.kota, @HiveField(7) required this.latitude, @HiveField(8) required this.longitude, @HiveField(9) required this.kontak, @HiveField(10) required this.jamOperasional, @HiveField(11) required this.statusVerifikasi, @HiveField(12) this.alasanTolak, @HiveField(13) required this.rekening, @HiveField(14) required this.tarifDendaPerHari, @HiveField(15) required this.persenDeposit, @HiveField(16) required this.kebijakanBatal, @HiveField(17) required  List<String> opsiPengambilan, @HiveField(18) required this.biayaAntarPerKm, @HiveField(19) required this.radiusAntarMaxKm, @HiveField(20) required this.ratingRata, @HiveField(21) required this.totalReview, @HiveField(22) required this.createdAt}): _opsiPengambilan = opsiPengambilan;
   factory _Vendor.fromJson(Map<String, dynamic> json) => _$VendorFromJson(json);
 
-@override final  String id;
-@override final  String userId;
-@override final  String namaToko;
-@override final  String deskripsi;
-@override final  String logo;
-@override final  String alamat;
-@override final  String kota;
-@override final  double latitude;
-@override final  double longitude;
-@override final  String kontak;
-@override final  String jamOperasional;
-@override final  String statusVerifikasi;
-@override final  String? alasanTolak;
-@override final  BankAccount rekening;
-@override final  int tarifDendaPerHari;
-@override final  int persenDeposit;
-@override final  String kebijakanBatal;
+@override@HiveField(0) final  String id;
+@override@HiveField(1) final  String userId;
+@override@HiveField(2) final  String namaToko;
+@override@HiveField(3) final  String deskripsi;
+@override@HiveField(4) final  String logo;
+@override@HiveField(5) final  String alamat;
+@override@HiveField(6) final  String kota;
+@override@HiveField(7) final  double latitude;
+@override@HiveField(8) final  double longitude;
+@override@HiveField(9) final  String kontak;
+@override@HiveField(10) final  String jamOperasional;
+@override@HiveField(11) final  String statusVerifikasi;
+@override@HiveField(12) final  String? alasanTolak;
+@override@HiveField(13) final  BankAccount rekening;
+@override@HiveField(14) final  int tarifDendaPerHari;
+@override@HiveField(15) final  int persenDeposit;
+@override@HiveField(16) final  String kebijakanBatal;
  final  List<String> _opsiPengambilan;
-@override List<String> get opsiPengambilan {
+@override@HiveField(17) List<String> get opsiPengambilan {
   if (_opsiPengambilan is EqualUnmodifiableListView) return _opsiPengambilan;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_opsiPengambilan);
 }
 
-@override final  int biayaAntarPerKm;
-@override final  double radiusAntarMaxKm;
-@override final  double ratingRata;
-@override final  int totalReview;
-@override final  String createdAt;
+@override@HiveField(18) final  int biayaAntarPerKm;
+@override@HiveField(19) final  double radiusAntarMaxKm;
+@override@HiveField(20) final  double ratingRata;
+@override@HiveField(21) final  int totalReview;
+@override@HiveField(22) final  String createdAt;
 
 /// Create a copy of Vendor
 /// with the given fields replaced by the non-null parameter values.
@@ -590,7 +590,7 @@ abstract mixin class _$VendorCopyWith<$Res> implements $VendorCopyWith<$Res> {
   factory _$VendorCopyWith(_Vendor value, $Res Function(_Vendor) _then) = __$VendorCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String userId, String namaToko, String deskripsi, String logo, String alamat, String kota, double latitude, double longitude, String kontak, String jamOperasional, String statusVerifikasi, String? alasanTolak, BankAccount rekening, int tarifDendaPerHari, int persenDeposit, String kebijakanBatal, List<String> opsiPengambilan, int biayaAntarPerKm, double radiusAntarMaxKm, double ratingRata, int totalReview, String createdAt
+@HiveField(0) String id,@HiveField(1) String userId,@HiveField(2) String namaToko,@HiveField(3) String deskripsi,@HiveField(4) String logo,@HiveField(5) String alamat,@HiveField(6) String kota,@HiveField(7) double latitude,@HiveField(8) double longitude,@HiveField(9) String kontak,@HiveField(10) String jamOperasional,@HiveField(11) String statusVerifikasi,@HiveField(12) String? alasanTolak,@HiveField(13) BankAccount rekening,@HiveField(14) int tarifDendaPerHari,@HiveField(15) int persenDeposit,@HiveField(16) String kebijakanBatal,@HiveField(17) List<String> opsiPengambilan,@HiveField(18) int biayaAntarPerKm,@HiveField(19) double radiusAntarMaxKm,@HiveField(20) double ratingRata,@HiveField(21) int totalReview,@HiveField(22) String createdAt
 });
 
 
