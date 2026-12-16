@@ -96,6 +96,15 @@ class _RentalDetailContent extends StatelessWidget {
 
           // Action Buttons based on status
           _buildActionButtons(context, rental),
+          if (!rental.isCancelled)
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => context.push('/payment/${rental.id}'),
+                icon: Icon(AppIcons.creditCard),
+                label: const Text('Pembayaran'),
+              ),
+            ),
           const SizedBox(height: 16),
 
           // Vendor Info

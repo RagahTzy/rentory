@@ -11,25 +11,25 @@ class PaymentService {
   // Get payments for a rental
   static Future<List<Payment>> getPaymentsByRental(String rentalId) async {
     await Future.delayed(const Duration(milliseconds: 200));
-    return getPaymentsByRental(rentalId);
+    return mockPayments.where((p) => p.rentalId == rentalId).toList();
   }
 
   // Get payments for a booking
   static Future<List<Payment>> getPaymentsByBooking(String bookingId) async {
     await Future.delayed(const Duration(milliseconds: 200));
-    return getPaymentsByBooking(bookingId);
+    return mockPayments.where((p) => p.bookingId == bookingId).toList();
   }
 
   // Get payments by user
   static Future<List<Payment>> getPaymentsByUser(String userId) async {
     await Future.delayed(const Duration(milliseconds: 200));
-    return getPaymentsByUser(userId);
+    return mockPayments.where((p) => p.userId == userId).toList();
   }
 
   // Get payments by vendor
   static Future<List<Payment>> getPaymentsByVendor(String vendorId) async {
     await Future.delayed(const Duration(milliseconds: 200));
-    return getPaymentsByVendor(vendorId);
+    return mockPayments.where((p) => p.vendorId == vendorId).toList();
   }
 
   // Get single payment
@@ -65,22 +65,23 @@ class PaymentService {
     return updated;
   }
 
-  // Verifikasi pembayaran (Admin only)
+  // Verifikasi pembayaran (Admin/Vendor)
   static Future<Payment> verifyPayment({
     required String paymentId,
     required bool approved,
-    String? adminNotes,
+    required String verifiedBy,
+    String? notes,
   }) async {
     await Future.delayed(const Duration(milliseconds: 300));
-    
+
     final payment = await getPaymentById(paymentId);
     if (payment == null) throw Exception('Payment tidak ditemukan');
-    
+
     final updated = payment.copyWith(
       status: approved ? 'verified' : 'rejected',
       verifiedAt: DateTime.now().toIso8601String(),
-      verifiedBy: 'admin', // TODO: dari auth
-      notes: adminNotes ?? payment.notes,
+      verifiedBy: verifiedBy,
+      notes: notes ?? payment.notes,
     );
     
     final index = mockPayments.indexWhere((p) => p.id == paymentId);
@@ -88,8 +89,10 @@ class PaymentService {
       mockPayments[index] = updated;
     }
     
-    // Jika DP verified dan rental aktif, update rental totalPaid
-    if (approved && payment.type == 'dp') {
+    // Jika DP/pelunasan verified, update rental totalPaid
+    if (approved &&
+        !payment.isVerified &&
+        (payment.type == 'dp' || payment.type == 'pelunasan')) {
       final rental = await getRentalById(payment.rentalId ?? '');
       if (rental != null) {
         final rentalIndex = mockRentals.indexWhere((r) => r.id == rental.id);

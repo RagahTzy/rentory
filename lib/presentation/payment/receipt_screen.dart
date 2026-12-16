@@ -1,6 +1,14 @@
 // lib/presentation/payment/receipt_screen.dart
+import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
@@ -27,12 +35,12 @@ class ReceiptScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(AppIcons.download),
-            onPressed: () => _downloadPDF(context),
+            onPressed: () => receiptAsync.whenData((data) => _downloadPDF(context, data)),
             tooltip: 'Download PDF',
           ),
           IconButton(
             icon: const Icon(AppIcons.share),
-            onPressed: () => _shareReceipt(context),
+            onPressed: () => receiptAsync.whenData((data) => _shareReceipt(context, data)),
             tooltip: 'Bagikan',
           ),
         ],
@@ -236,22 +244,258 @@ class ReceiptScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _downloadPDF(BuildContext context) async {
-    // TODO: Implement PDF generation with printing package
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Fitur PDF dalam pengembangan')),
-      );
+  Future<void> _downloadPDF(BuildContext context, Map<String, dynamic> data) async {
+    try {
+      final pdf = await _generatePDF(data);
+      await Printing.sharePdf(bytes: pdf, filename: 'struk_${data['payment']['id']}.pdf');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Struk PDF berhasil dibagikan')),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal membuat PDF: $e')),
+        );
+      }
     }
   }
 
-  Future<void> _shareReceipt(BuildContext context) async {
-    // TODO: Implement share functionality
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Fitur bagikan dalam pengembangan')),
-      );
+  Future<void> _shareReceipt(BuildContext context, Map<String, dynamic> data) async {
+    try {
+      final pdf = await _generatePDF(data);
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/struk_${data['payment']['id']}.pdf');
+      await file.writeAsBytes(pdf);
+      await Share.shareXFiles([XFile(file.path)], text: 'Struk pembayaran Rentory');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Struk berhasil dibagikan')),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal membagikan: $e')),
+        );
+      }
     }
+  }
+
+  Future<Uint8List> _generatePDF(Map<String, dynamic> data) async {
+    final payment = Payment.fromJson(data['payment'] as Map<String, dynamic>);
+    final rental = data['rental'] != null ? Rental.fromJson(data['rental'] as Map<String, dynamic>) : null;
+    final booking = data['booking'] != null ? Booking.fromJson(data['booking'] as Map<String, dynamic>) : null;
+    final vendor = data['vendor'] != null ? Vendor.fromJson(data['vendor'] as Map<String, dynamic>) : null;
+    final generatedAt = data['generatedAt'] as String? ?? DateTime.now().toIso8601String();
+    final isDP = payment.type == AppConstants.paymentDP;
+
+    final pdf = pw.Document();
+
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(24),
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              // Header
+              pw.Container(
+                padding: const pw.EdgeInsets.all(20),
+                decoration: pw.BoxDecoration(
+                  color: PdfColors.blue800,
+                  borderRadius: pw.BorderRadius.circular(12),
+                ),
+                child: pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text('STRUK PEMBAYARAN', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfColors.white, letterSpacing: 1.2)),
+                        pw.SizedBox(height: 4),
+                        pw.Text('Rentory Marketplace', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold, color: PdfColors.white)),
+                      ],
+                    ),
+                    pw.Container(
+                      padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: pw.BoxDecoration(
+                        color: PdfColors.blue600,
+                        borderRadius: pw.BorderRadius.circular(8),
+                      ),
+                      child: pw.Text(
+                        isDP ? 'DP' : 'PELUNASAN',
+                        style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              pw.SizedBox(height: 16),
+              pw.Row(
+                children: [
+                  pw.Expanded(child: _buildPdfInfoItem('No. Struk', payment.id)),
+                  pw.Expanded(child: _buildPdfInfoItem('Tanggal', formatDateTime(DateTime.now()))),
+                ],
+              ),
+              pw.SizedBox(height: 20),
+
+              // Vendor Info
+              if (vendor != null) ...[
+                pw.Container(
+                  padding: const pw.EdgeInsets.all(16),
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border.all(color: PdfColors.grey300),
+                    borderRadius: pw.BorderRadius.circular(8),
+                  ),
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text('INFO TOKO', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfColors.blue800)),
+                      pw.SizedBox(height: 8),
+                      pw.Row(
+                        children: [
+                          pw.CircleAvatar(
+                            radius: 20,
+                            backgroundColor: PdfColors.blue100,
+                            child: pw.Text(vendor.namaToko.substring(0, 1), style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold, color: PdfColors.blue800)),
+                          ),
+                          pw.SizedBox(width: 12),
+                          pw.Expanded(
+                            child: pw.Column(
+                              crossAxisAlignment: pw.CrossAxisAlignment.start,
+                              children: [
+                                pw.Text(vendor.namaToko, style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                                pw.Text('${vendor.alamat}, ${vendor.kota}', style: pw.TextStyle(fontSize: 10, color: PdfColors.grey600)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      pw.SizedBox(height: 8),
+                      pw.Row(
+                        children: [
+                          pw.Expanded(child: _buildPdfInfoItem('Buka', vendor.jamOperasional, icon: true)),
+                          pw.Expanded(child: _buildPdfInfoItem('Kontak', vendor.kontak, icon: true)),
+                          pw.Expanded(child: _buildPdfInfoItem('Ambil', vendor.canAntar ? 'Diantar & Ambil' : 'Hanya Ambil', icon: true)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                pw.SizedBox(height: 16),
+              ],
+
+              // Payment Details
+              pw.Container(
+                padding: const pw.EdgeInsets.all(16),
+                decoration: pw.BoxDecoration(
+                  border: pw.Border.all(color: PdfColors.grey300),
+                  borderRadius: pw.BorderRadius.circular(8),
+                ),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text('DETAIL PEMBAYARAN', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfColors.blue800)),
+                    pw.SizedBox(height: 12),
+                    _buildPdfDetailRow('Tipe', isDP ? 'DP' : 'Pelunasan'),
+                    _buildPdfDetailRow('Jumlah', formatCurrency(payment.amount), isTotal: true),
+                    _buildPdfDetailRow('Tanggal Bayar', formatDateTime(DateTime.parse(payment.createdAt))),
+                    if (payment.proofUrl != null)
+                      _buildPdfDetailRow('Bukti Transfer', 'Tersedia'),
+                    _buildPdfDetailRow('Status', _getStatusLabel(payment.status)),
+                  ],
+                ),
+              ),
+              pw.SizedBox(height: 16),
+
+              // Rental/Booking Info
+              if (rental != null) ...[
+                pw.Container(
+                  padding: const pw.EdgeInsets.all(16),
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border.all(color: PdfColors.grey300),
+                    borderRadius: pw.BorderRadius.circular(8),
+                  ),
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text('DETAIL SEWA', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfColors.blue800)),
+                      pw.SizedBox(height: 12),
+                      _buildPdfDetailRow('ID Sewa', rental.id),
+                      _buildPdfDetailRow('Periode', '${formatDate(DateTime.parse(rental.startDate))} - ${formatDate(DateTime.parse(rental.endDate))}'),
+                      _buildPdfDetailRow('Total Sewa', formatCurrency(rental.totalAmount)),
+                      _buildPdfDetailRow('Total Dibayar', formatCurrency(rental.totalPaid)),
+                      if (rental.totalPaid < rental.totalAmount)
+                        _buildPdfDetailRow('Sisa Tagihan', formatCurrency(rental.totalAmount - rental.totalPaid), isTotal: true),
+                    ],
+                  ),
+                ),
+                pw.SizedBox(height: 16),
+              ],
+
+              // Footer
+              pw.Container(
+                width: double.infinity,
+                padding: const pw.EdgeInsets.all(16),
+                decoration: pw.BoxDecoration(
+                  color: PdfColors.grey100,
+                  borderRadius: pw.BorderRadius.circular(8),
+                ),
+                child: pw.Column(
+                  children: [
+                    pw.Text(
+                      'Terima kasih telah bertransaksi di Rentory!',
+                      style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
+                      textAlign: pw.TextAlign.center,
+                    ),
+                    pw.SizedBox(height: 8),
+                    pw.Text(
+                      'Struk ini dibuat otomatis pada $generatedAt',
+                      style: pw.TextStyle(fontSize: 10, color: PdfColors.grey600),
+                      textAlign: pw.TextAlign.center,
+                    ),
+                    pw.SizedBox(height: 4),
+                    pw.Text(
+                      'Simpan struk ini sebagai bukti pembayaran.',
+                      style: pw.TextStyle(fontSize: 10, color: PdfColors.grey600),
+                      textAlign: pw.TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    return pdf.save();
+  }
+
+  pw.Widget _buildPdfInfoItem(String label, String value, {bool icon = false}) {
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(label, style: pw.TextStyle(fontSize: 9, color: PdfColors.grey600)),
+        pw.SizedBox(height: 2),
+        pw.Text(value, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
+      ],
+    );
+  }
+
+  pw.Widget _buildPdfDetailRow(String label, String value, {bool isTotal = false}) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 3),
+      child: pw.Row(
+        children: [
+          pw.Expanded(child: pw.Text(label, style: pw.TextStyle(fontSize: 10, color: PdfColors.grey700))),
+          pw.Text(value, style: pw.TextStyle(fontSize: 10, fontWeight: isTotal ? pw.FontWeight.bold : pw.FontWeight.normal, color: isTotal ? PdfColors.blue800 : PdfColors.black)),
+        ],
+      ),
+    );
   }
 
   String _getStatusLabel(String status) {
