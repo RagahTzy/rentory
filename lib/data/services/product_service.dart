@@ -13,6 +13,7 @@ import '../../core/constants/rental_catalog.dart';
 import '../models/api_models.dart';
 import '../models/product.dart';
 import 'api_client.dart';
+import 'product_stock_service.dart';
 
 /// Katalog sewa: produk & kategori Mola yang disewakan.
 class Catalog {
@@ -224,7 +225,8 @@ class ProductService {
 
     final hargaPerHari = RentalCatalog.hargaPerHari(p.price);
     final habis = p.stock <= 0 || p.isActive == false;
-    return Product(
+    // Stok sewa yang diatur pemilik toko (Hive) menimpa stok dari API.
+    return ProductStockService.apply(Product(
       id: '${p.id}',
       vendorId: rental.vendorId,
       categoryId: '${p.categoryId}',
@@ -239,7 +241,7 @@ class ProductService {
       ratingRata: 0.0, // Mola API tidak return rating di list produk
       totalReview: 0,
       createdAt: p.createdAt ?? '',
-    );
+    ));
   }
 }
 

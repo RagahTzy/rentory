@@ -9,6 +9,7 @@ import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
 import '../../data/mock/booking_mock.dart';
+import '../../data/providers/booking_providers.dart';
 import '../../data/mock/vendor_mock.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/vendor.dart';
@@ -298,6 +299,7 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
         if (_condition == 'rusak_berat') damageFee = currentRental.totalAmount ~/ 3;
 
         mockRentals[index] = currentRental.copyWith(
+          status: AppConstants.rentalSelesai,
           actualEndDate: DateTime.now().toIso8601String(),
           returnPhotoUrl: photoUrl,
           lateFee: lateFee,
@@ -307,6 +309,7 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
         );
       }
 
+      invalidateBookingData(ref);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Pengembalian berhasil disimpan!')),

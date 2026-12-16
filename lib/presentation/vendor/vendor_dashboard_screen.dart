@@ -11,10 +11,9 @@ import '../../data/models/booking.dart';
 import '../../data/models/payment.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/vendor.dart';
-import '../../data/providers/payment_providers.dart';
+import '../../data/providers/booking_providers.dart';
 import '../../data/providers/vendor_providers.dart';
-import 'bookings/vendor_bookings_screen.dart';
-import 'products/vendor_products_screen.dart';
+import 'booking_actions.dart';
 
 class VendorDashboardScreen extends ConsumerWidget {
   const VendorDashboardScreen({super.key});
@@ -38,8 +37,12 @@ class VendorDashboardScreen extends ConsumerWidget {
           );
         }
         
-        final bookings = getBookingsByVendor(vendor.id);
-        final activeRentals = getActiveRentalsByVendor(vendor.id);
+        // Dari provider (bukan baca mock langsung) supaya dashboard ikut
+        // diperbarui setelah booking dikonfirmasi/ditolak.
+        final bookings = ref.watch(vendorBookingsProvider).value ?? const <Booking>[];
+        final activeRentals = (ref.watch(vendorRentalsProvider).value ?? const <Rental>[])
+            .where((r) => r.status == AppConstants.rentalAktif)
+            .toList();
         final pendingBookings = bookings.where((b) => b.status == AppConstants.bookingMenunggu).toList();
         final confirmedBookings = bookings.where((b) => b.status == AppConstants.bookingDikonfirmasi).toList();
         
@@ -71,6 +74,7 @@ class VendorDashboardScreen extends ConsumerWidget {
               // Jangan invalidate authStateProvider: itu me-reset sesi ke
               // Initial sehingga guard melempar user ke halaman login.
               ref.invalidate(currentVendorProvider);
+              invalidateBookingData(ref);
               await ref.read(currentVendorProvider.future);
             },
             child: SingleChildScrollView(
@@ -719,23 +723,11 @@ class _PendingBookingCard extends ConsumerWidget {
     );
   }
   
-  Future<void> _confirmBooking(BuildContext context, WidgetRef ref) async {
-    // TODO: Implement confirm booking
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Booking ${booking.id} dikonfirmasi')),
-      );
-    }
-  }
-  
-  Future<void> _rejectBooking(BuildContext context, WidgetRef ref) async {
-    // TODO: Implement reject booking
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Booking ${booking.id} ditolak')),
-      );
-    }
-  }
+  Future<void> _confirmBooking(BuildContext context, WidgetRef ref) =>
+      confirmBookingFlow(context, ref, booking);
+
+  Future<void> _rejectBooking(BuildContext context, WidgetRef ref) =>
+      rejectBookingFlow(context, ref, booking);
 }
 
 class _ActiveRentalsList extends StatelessWidget {

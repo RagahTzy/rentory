@@ -154,6 +154,37 @@ flutter pub run build_runner build --delete-conflicting-outputs  # Success
 
 ---
 
+## 2026-12-17 — P1: booking pakai akun login, Kelola Booking, Sewa, Kelola Produk
+
+| Phase | Task | Description | Status |
+|-------|------|-------------|--------|
+| 3 | `'16'` → akun login | Buat Booking, Booking Saya, `myPaymentsProvider` memakai `authStateProvider` (bukan ID tetap `'16'`). Provider baru di `data/providers/booking_providers.dart` (`myBookings`, `myRentals`, `vendorBookings`, `vendorRentals`, `invalidateBookingData`) | ✅ Done |
+| 3 | `BookingService` (baru) | `data/services/booking_service.dart`: satu pintu data booking/sewa. Query & aksi toko difilter `vendorId`; konfirmasi/tolak booking toko lain ditolak di service (Key Design Decision #7) | ✅ Done |
+| 3 | Kelola Booking | `vendor/vendor_bookings_screen.dart` (route `/vendor/bookings`): tab Menunggu/Dikonfirmasi/Riwayat, Konfirmasi (cek stok di tanggal bentrok), Tolak (alasan wajib, tampil ke penyewa). Tombol konfirmasi/tolak di Dashboard Toko ikut tersambung (`vendor/booking_actions.dart`) | ✅ Done |
+| 3 | Keputusan: Booking → Sewa | Sewa dibuat **saat toko mengonfirmasi** booking (status aktif, `actualStartDate` kosong = "Menunggu Serah Terima"); serah terima mengisi tanggal mulai | ✅ Done |
+| 3 | Fix cek bentrok jadwal | `isProductAvailable` dulu hanya melihat booking *dikonfirmasi* & tidak melihat qty/stok, dan sewa 10–12 vs 12–14 tidak dianggap bentrok (perbandingan ketat, padahal hari dihitung inklusif). Sekarang: booking menunggu + dikonfirmasi dihitung, qty dijumlah vs stok, berbagi satu hari = bentrok | ✅ Done |
+| 4 | Sewa Saya & Transaksi Sewa | `rental/my_rentals_screen.dart` (Aktif/Selesai) & `vendor/vendor_rentals_screen.dart` (Perlu Diserahkan/Sedang Disewa/Selesai, terlambat ditandai merah). Komponen bersama di `shared/rental_widgets.dart` | ✅ Done |
+| 4 | Fix alur serah terima/pengembalian | Detail Sewa membuka layar dengan `context.go` → `context.pop()` setelah simpan tidak punya halaman tujuan; diganti `push`. Pengembalian kini set status `selesai` (dulu tetap `aktif`). `rentalDetailProvider` jadi autoDispose (tidak menampilkan data lama). Daftar dimuat ulang setelah simpan | ✅ Done |
+| 7 | Kelola Produk | `vendor/vendor_products_screen.dart` (route `/vendor/products`): produk API milik toko (kategori → toko), ubah stok sewa & tersedia/tidak. Disimpan lokal di Hive box `product_stock` (`data/services/product_stock_service.dart`), ditimpakan ke produk di `ProductService.toRentalProduct` → berlaku di katalog, detail, cek bentrok, konfirmasi. Tombol "Ikuti API" untuk kembali ke stok API | ✅ Done |
+| - | Menu Profil | Tambah "Booking Saya" & "Sewa Saya" (dulu hanya ada route, tidak ada tombolnya) | ✅ Done |
+| - | Hapus draf yatim | `vendor/bookings/vendor_bookings_screen.dart` & `vendor/products/vendor_products_screen.dart` (tidak di-import mana pun; masih ada di riwayat git) | ✅ Done |
+| - | Tests | `booking_flow_test.dart` (konfirmasi/tolak, isolasi toko, stok, bentrok inklusif, stok lokal) & `p1_screens_test.dart` (4 layar, HP 360/412, huruf 100%/130%, tanpa overflow). Total 53 passed, 5 gagal lama di `app_flow_test.dart`; analyze 60 → 49 isu, tidak ada isu baru | ✅ Done |
+| - | Batasan | Booking/sewa masih **in-memory** (`booking_mock.dart`) → hilang saat app ditutup. Nama penyewa tidak tersedia di Mola API → ditampilkan "Penyewa #ID" | ⚠️ Catatan |
+
+---
+
+## 2026-12-17 — Fix kotak merah kosong di Buat Booking
+
+| Phase | Task | Description | Status |
+|-------|------|-------------|--------|
+| 3 | Penyebab 1: navigasi | "Sewa Sekarang" membuka Buat Booking dengan `context.go` (tumpukan halaman diganti, tidak ada tombol kembali). Setelah booking **tersimpan**, `context.pop()` gagal → ditangkap `catch` → tampil "Gagal membuat booking" padahal berhasil (risiko booking dobel kalau ditekan lagi). Fix: `push`; navigasi dipindah keluar `try`; jika tidak ada halaman sebelumnya → `/my-bookings` | ✅ Done |
+| 3 | Penyebab 2: tema | `ColorScheme` tidak mengisi `errorContainer` → Flutter memakai warna `error` → latar kotak = warna teks (merah polos). Sama untuk `on*Container` (teks "Diantar" gelap di hijau gelap). Fix: isi `errorContainer`, `onErrorContainer`, `onPrimary/Secondary/TertiaryContainer` di tema terang & gelap; kotak di Buat Booking pakai `onErrorContainer` | ✅ Done |
+| 3 | Fix rincian harga | `_PriceRow` tanpa `Expanded` → label panjang overflow di HP 360 dp + huruf 130%. Label kini turun baris | ✅ Done |
+| 2 | Pola `go` yang sama | Home, Cari → Detail Produk, dan Booking Saya → Detail Booking juga pakai `go` (tidak ada tombol kembali, Back HP menutup app) → diganti `push` | ✅ Done |
+| - | Tests | `booking_create_navigation_test.dart`: buka dari produk & tanpa halaman sebelumnya → sukses tanpa error, 1 booking; kontras warna tema. Dicek gagal di kode lama. Total 56 passed, 5 gagal lama (`app_flow_test.dart`); analyze tanpa isu baru | ✅ Done |
+
+---
+
 ## 2025-11-23 (Planned)
 
 | Phase | Task | Description | Status |

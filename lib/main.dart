@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'core/theme/app_theme.dart';
 import 'core/routing/app_router.dart';
 import 'data/services/vendor_service.dart';
+import 'data/services/product_stock_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,6 +17,8 @@ void main() async {
 
     // Open vendor box (store JSON, no adapter needed)
     await VendorService.openBox();
+    // Stok sewa per produk yang diatur pemilik toko
+    await ProductStockService.openBox();
 
     // Initialize date formatting (Indonesian locale)
     await initializeDateFormatting('id_ID', null);

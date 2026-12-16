@@ -5,15 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/booking_mock.dart';
 import '../../data/mock/vendor_mock.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/vendor.dart';
-
-final myBookingsProvider = FutureProvider<List<Booking>>((ref) async {
-  await Future.delayed(const Duration(milliseconds: 300));
-  return getBookingsByUser('16');
-});
+import '../../data/providers/booking_providers.dart';
 
 class MyBookingsScreen extends ConsumerWidget {
   const MyBookingsScreen({super.key});
@@ -69,7 +64,7 @@ class _BookingCard extends StatelessWidget {
       return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
-        onTap: () => context.go('/booking/${booking.id}'),
+        onTap: () => context.push('/booking/${booking.id}'),
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(16),

@@ -18,7 +18,7 @@ final List<Booking> mockBookings = [
     id: 'bkg_001',
     userId: '16', // avery.perez (penyewa)
     vendorId: 'vnd_001',
-    productId: '1', // Smartphone dari API
+    productId: '3', // Smartphone Samsung Galaxy A15 (Elektronik → vnd_001)
     qty: 1,
     startDate: DateTime.now().add(const Duration(days: 2)).toIso8601String(),
     endDate: DateTime.now().add(const Duration(days: 5)).toIso8601String(),
@@ -38,7 +38,7 @@ final List<Booking> mockBookings = [
     id: 'bkg_002',
     userId: '16',
     vendorId: 'vnd_002',
-    productId: '2', // Tenda dari API
+    productId: '46', // Sepeda Gunung Polygon (Olahraga → vnd_002)
     qty: 2,
     startDate: DateTime.now().add(const Duration(days: 10)).toIso8601String(),
     endDate: DateTime.now().add(const Duration(days: 14)).toIso8601String(),
@@ -58,7 +58,7 @@ final List<Booking> mockBookings = [
     id: 'bkg_003',
     userId: '16',
     vendorId: 'vnd_004',
-    productId: '3', // Motor dari API
+    productId: '13', // Kipas Angin Meja (Peralatan Rumah → vnd_004)
     qty: 1,
     startDate: DateTime.now().subtract(const Duration(days: 2)).toIso8601String(),
     endDate: DateTime.now().add(const Duration(days: 1)).toIso8601String(),
@@ -82,7 +82,7 @@ final List<Rental> mockRentals = [
     bookingId: 'bkg_003',
     userId: '16',
     vendorId: 'vnd_004',
-    productId: '3',
+    productId: '13',
     qty: 1,
     startDate: DateTime.now().subtract(const Duration(days: 2)).toIso8601String(),
     endDate: DateTime.now().add(const Duration(days: 1)).toIso8601String(),
@@ -212,22 +212,27 @@ Payment? getPaymentById(String id) {
   }
 }
 
-/// Cek apakah produk tersedia di rentang tanggal (mock: cek booking yg overlap & status aktif/menunggu)
+/// Cek apakah produk tersedia di rentang tanggal: jumlah unit yang sudah
+/// dipesan (booking menunggu/dikonfirmasi) yang tanggalnya bertabrakan +
+/// [qty] tidak boleh melebihi stok. Booking ditolak/dibatalkan tidak dihitung.
+/// (Dulu: SATU booking bertabrakan apa pun = tidak tersedia, termasuk yang
+/// sudah ditolak, walau stok masih banyak.)
 bool isProductAvailable(String productId, DateTime start, DateTime end, {int qty = 1, Product? product}) {
   if (product == null) return false;
   if (product.stok < qty) return false;
 
-  final productBookings = getBookingsByProduct(productId);
-  for (final booking in productBookings) {
-    if (booking.status == AppConstants.bookingDibatalkan) continue;
-    // Overlap check: parse string dates
+  var terpakai = 0;
+  for (final booking in getBookingsByProduct(productId)) {
+    if (booking.status != AppConstants.bookingMenunggu &&
+        booking.status != AppConstants.bookingDikonfirmasi) {
+      continue;
+    }
     final bookingStart = DateTime.parse(booking.startDate);
     final bookingEnd = DateTime.parse(booking.endDate);
-    if (start.isBefore(bookingEnd) && end.isAfter(bookingStart)) {
-      return false; // Overlap dengan booking existing
-    }
+    // Inklusif: hari terakhir sewa A = hari pertama sewa B tetap bentrok.
+    if (!start.isAfter(bookingEnd) && !end.isBefore(bookingStart)) terpakai += booking.qty;
   }
-  return true;
+  return terpakai + qty <= product.stok;
 }
 
 /// Generate ID unik

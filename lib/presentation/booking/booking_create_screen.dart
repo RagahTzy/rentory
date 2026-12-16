@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
+import '../../core/auth/auth_state.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
 import '../../data/mock/booking_mock.dart';
@@ -10,6 +11,8 @@ import '../../data/mock/vendor_mock.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/product.dart';
 import '../../data/models/vendor.dart';
+import '../../data/providers/booking_providers.dart';
+import '../../data/services/booking_service.dart';
 import '../../data/services/product_service.dart';
 import '../shared/product_image.dart';
 
@@ -159,9 +162,9 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(AppIcons.warningCircle, color: Theme.of(context).colorScheme.error),
+                      Icon(AppIcons.warningCircle, color: Theme.of(context).colorScheme.onErrorContainer),
                       const SizedBox(width: 8),
-                      Expanded(child: Text('Produk tidak tersedia pada tanggal tersebut', style: TextStyle(color: Theme.of(context).colorScheme.error))),
+                      Expanded(child: Text('Produk tidak tersedia pada tanggal tersebut', style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer))),
                     ],
                   ),
                 ),
@@ -193,9 +196,9 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(AppIcons.warningCircle, color: Theme.of(context).colorScheme.error),
+                      Icon(AppIcons.warningCircle, color: Theme.of(context).colorScheme.onErrorContainer),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(_errorMessage!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+                      Expanded(child: Text(_errorMessage!, style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer))),
                     ],
                   ),
                 ),
@@ -264,14 +267,14 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
     });
 
     try {
-      // Simulate API call delay
-      await Future.delayed(const Duration(milliseconds: 800));
+      // Penyewa = user yang login (bukan ID hardcode).
+      final auth = ref.read(authStateProvider);
+      if (auth is! Authenticated) throw const BookingException('Sesi berakhir, silakan login kembali');
 
-      // Create mock booking
       final bookingId = generateBookingId();
       final newBooking = Booking(
         id: bookingId,
-        userId: '16', // current user (from auth)
+        userId: auth.user.id,
         vendorId: product.vendorId,
         productId: product.id,
         qty: _qty,
@@ -290,17 +293,25 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
         updatedAt: DateTime.now().toIso8601String(),
       );
 
-      mockBookings.add(newBooking);
-
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Booking diajukan! Menunggu konfirmasi pengusaha.')),
-      );
-      context.pop();
+      await BookingService.create(newBooking);
+      invalidateBookingData(ref);
     } catch (e) {
       if (mounted) setState(() => _errorMessage = 'Gagal membuat booking: $e');
+      return;
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+
+    // Booking sudah tersimpan: navigasi di luar try supaya kegagalannya tidak
+    // dilaporkan sebagai "gagal membuat booking" (dan user tidak booking dobel).
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Booking diajukan! Menunggu konfirmasi pengusaha.')),
+    );
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/my-bookings');
     }
   }
 }
@@ -340,9 +351,13 @@ class _PriceRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: isTotal ? Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600) : Theme.of(context).textTheme.bodyMedium),
+          // Label boleh turun baris; nominal tetap utuh di kanan.
+          Expanded(
+            child: Text(label, style: isTotal ? Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600) : Theme.of(context).textTheme.bodyMedium),
+          ),
+          const SizedBox(width: 12),
           Text(value, style: isTotal ? Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary) : Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
         ],
       ),

@@ -3,6 +3,7 @@
 // Payment providers menggunakan PaymentService (mock).
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/auth/auth_state.dart';
 import '../../data/models/payment.dart';
 import '../../data/services/payment_service.dart';
 
@@ -18,8 +19,9 @@ final paymentsByBookingProvider = FutureProvider.family<List<Payment>, String>((
 
 // Payments user login
 final myPaymentsProvider = FutureProvider<List<Payment>>((ref) async {
-  // TODO: ambil userId dari auth state
-  return PaymentService.getPaymentsByUser('16');
+  final auth = ref.watch(authStateProvider);
+  if (auth is! Authenticated) return const [];
+  return PaymentService.getPaymentsByUser(auth.user.id);
 });
 
 // Payments vendor

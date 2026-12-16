@@ -9,6 +9,7 @@ import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
 import '../../data/mock/booking_mock.dart';
+import '../../data/providers/booking_providers.dart';
 import '../../data/mock/vendor_mock.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/vendor.dart';
@@ -233,6 +234,7 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
         }
       }
 
+      invalidateBookingData(ref);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Serah terima berhasil disimpan!')),

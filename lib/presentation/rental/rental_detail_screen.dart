@@ -10,7 +10,8 @@ import '../../data/mock/vendor_mock.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/vendor.dart';
 
-final rentalDetailProvider = FutureProvider.family<Rental?, String>((ref, rentalId) async {
+// autoDispose: data sewa berubah (serah terima/pengembalian) — jangan di-cache.
+final rentalDetailProvider = FutureProvider.autoDispose.family<Rental?, String>((ref, rentalId) async {
   await Future.delayed(const Duration(milliseconds: 200));
   return getRentalById(rentalId);
 });
@@ -245,7 +246,7 @@ class _RentalDetailContent extends StatelessWidget {
       actions.add(
         Expanded(
           child: FilledButton.icon(
-            onPressed: () => context.go('/rental/${rental.id}/handover'),
+            onPressed: () => context.push('/rental/${rental.id}/handover'),
             icon: const Icon(AppIcons.handshake),
             label: const Text('Serah Terima'),
           ),
@@ -257,7 +258,7 @@ class _RentalDetailContent extends StatelessWidget {
             actions.add(
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: () => context.go('/rental/${rental.id}/return'),
+                  onPressed: () => context.push('/rental/${rental.id}/return'),
                   icon: const Icon(AppIcons.arrowsClockwise),
                   label: const Text('Pengembalian'),
                 ),
@@ -269,7 +270,7 @@ class _RentalDetailContent extends StatelessWidget {
       actions.add(
         Expanded(
           child: OutlinedButton.icon(
-            onPressed: () => context.go('/rental/${rental.id}/extend'),
+            onPressed: () => context.push('/rental/${rental.id}/extend'),
             icon: const Icon(AppIcons.plus),
             label: const Text('Perpanjang'),
           ),

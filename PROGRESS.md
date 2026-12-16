@@ -82,11 +82,11 @@ Secara umum **valid**: semua baris yang dirujuk (`'16'` hardcoded, `vendorId: ''
 Phase 0: Setup & Foundation        ████████████████████ 100%
 Phase 1: Auth & Role               ████████████████████ 100%  ← akun toko asli sudah ditautkan (2026-12-17)
 Phase 2: Katalog & Produk          ███████████████████░  95%  ← parsing API & mapping kategori beres; perlu dicek di app
-Phase 3: Booking                   ████████░░░░░░░░░░░░  40%  ← sisi penyewa jalan, sisi vendor placeholder
-Phase 4: Transaksi Sewa            ████████████░░░░░░░░  60%  ← detail/serah terima/kembali/perpanjang ada; list sewa belum
+Phase 3: Booking                   ██████████████████░░  90%  ← penyewa & toko jalan (konfirmasi/tolak); data masih in-memory
+Phase 4: Transaksi Sewa            ████████████████░░░░  80%  ← Sewa Saya & Transaksi Sewa toko ada; perpanjangan belum dicek ulang
 Phase 5: Pembayaran                ██████████░░░░░░░░░░  50%  ← upload bukti & struk ada; PaymentScreen, verifikasi, PDF belum
 Phase 6: Interaksi                 █░░░░░░░░░░░░░░░░░░░   5%  ← chat/notif/review: model & layar belum ada
-Phase 7: Dashboard & Pelengkap     █████░░░░░░░░░░░░░░░  25%  ← dashboard vendor + Profil Toko selesai
+Phase 7: Dashboard & Pelengkap     ███████░░░░░░░░░░░░░  35%  ← dashboard vendor, Profil Toko, Kelola Produk (stok lokal) selesai
 ```
 (estimasi kasar dari isi kode, bukan hasil hitung otomatis)
 
@@ -99,20 +99,20 @@ Phase 7: Dashboard & Pelengkap     █████░░░░░░░░░░
 | Auth | Login, Register, Lupa Password, Daftar Toko, restore sesi, guard role (`app_router.dart`) |
 | Katalog | Home (filter, toko terdekat/Haversine), Detail, Search, CRUD produk API (`/api-products`) |
 | Peta kategori | `rental_catalog.dart`: 1 Elektronik & 4 Aksesoris → Sewa Kamera Jaya (vnd_001), 5 Olahraga → Tenda & Outdoor (vnd_002), 3 Peralatan Rumah & 6 Dekorasi Rumah → Roda Bebas (vnd_004). TechRent (vnd_003) belum punya kategori. 18 dari 26 produk API tampil |
-| Booking (penyewa) | Buat booking, Booking Saya, Detail booking |
-| Sewa (penyewa) | Detail sewa, Serah terima, Pengembalian (denda), Perpanjangan |
+| Booking (penyewa) | Buat booking (pakai akun login, cek bentrok qty vs stok), Booking Saya, Detail booking. Menu "Booking Saya" & "Sewa Saya" di Profil |
+| Booking (toko) | **Kelola Booking** (Menunggu/Dikonfirmasi/Riwayat, konfirmasi + cek stok, tolak + alasan). `BookingService` memfilter `vendorId` |
+| Sewa | **Sewa Saya** (penyewa), **Transaksi Sewa** (toko: Perlu Diserahkan/Sedang Disewa/Selesai), Detail sewa, Serah terima, Pengembalian (denda, status → selesai), Perpanjangan |
 | Pembayaran | Upload bukti, Struk, `PaymentService` (mock) |
-| Vendor | Dashboard Toko (layout HP sudah diperbaiki 2026-12-17), **Profil Toko (baru)**, Menunggu Verifikasi |
+| Vendor | Dashboard Toko (layout HP sudah diperbaiki 2026-12-17), Profil Toko, **Kelola Produk** (stok sewa & tersedia/tidak, Hive `product_stock`), Menunggu Verifikasi |
 | Data | Model Freezed, `booking_mock.dart`, `vendor_mock.dart`, `VendorService` (Hive) |
 
 ## 5. Belum / placeholder
 
 | Prioritas | Task |
 |-----------|------|
-| P1 | `VendorBookingsScreen` (konfirmasi/tolak) — pertimbangkan pakai/rapikan versi di `vendor/bookings/` |
-| P1 | `MyRentalsScreen`, `VendorRentalsScreen` |
-| P1 | `VendorProductsScreen` (versi di `vendor/products/`: `vendorId: ''`, CRUD cuma SnackBar) |
-| P1 | Ganti `'16'` hardcoded → user login (`booking_create_screen.dart`, `my_bookings_screen.dart`, `payment_providers.dart`) |
+| ~~P1~~ | ~~Kelola Booking, Sewa Saya, Transaksi Sewa, Kelola Produk, ganti `'16'`~~ → **selesai 2026-12-17** (lihat LOGS.md) |
+| P2 | Simpan booking/sewa/pembayaran ke Hive (sekarang in-memory: hilang saat app ditutup) |
+| P2 | Verifikasi pembayaran di Dashboard Toko (tombol masih TODO) |
 | P2 | `PaymentScreen`, `VendorPaymentsScreen` (perbaiki/hapus versi rusak di `vendor/payments/`), verifikasi pembayaran, PDF & share struk |
 | P2 | `EditProfileScreen`, `SwitchRoleScreen` |
 | P3 | Kosmetik: di HP 360 dp + huruf 130%, label "Pendapatan" (kartu statistik) & tombol "Kembalikan" masih terpotong per huruf (tidak overflow). Layar lain belum dicek overflow di ukuran HP |
@@ -126,6 +126,6 @@ Phase 7: Dashboard & Pelengkap     █████░░░░░░░░░░
 |---|-----------|
 | 1 | Toko: Hive vs mock? Sekarang **Hive menimpa mock** untuk toko milik user (dashboard/profil/Profil Toko). Layar penyewa (home, detail, booking) masih baca `vendor_mock` langsung → hasil edit Profil Toko belum terlihat oleh penyewa |
 | 2 | Siapa yang verifikasi pembayaran: admin, vendor, atau keduanya? |
-| 3 | Booking → Sewa: otomatis saat dikonfirmasi atau saat vendor tekan "Serah Terima"? |
+| ~~3~~ | ~~Booking → Sewa~~ → **diputuskan**: sewa dibuat saat toko mengonfirmasi; serah terima mengisi tanggal mulai |
 | 4 | Toko baru dari "Daftar Toko" berstatus *menunggu* dan tidak bisa aktif sampai ada layar verifikasi admin |
 | 5 | Data API aneh: "Langganan Weverse BTS" di kategori Elektronik dengan harga sangat tinggi → tarif Rp10 juta/hari. Biarkan, atau sembunyikan produk tertentu? |

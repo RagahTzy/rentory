@@ -91,6 +91,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ],
                   const SizedBox(height: 16),
                   ListTile(
+                    leading: const Icon(AppIcons.receipt),
+                    title: const Text('Booking Saya'),
+                    subtitle: const Text('Status pengajuan sewa'),
+                    trailing: const Icon(AppIcons.caretRight),
+                    onTap: () => context.push('/my-bookings'),
+                  ),
+                  ListTile(
+                    leading: const Icon(AppIcons.bag),
+                    title: const Text('Sewa Saya'),
+                    subtitle: const Text('Barang yang sedang & pernah disewa'),
+                    trailing: const Icon(AppIcons.caretRight),
+                    onTap: () => context.push('/my-rentals'),
+                  ),
+                  ListTile(
                     leading: const Icon(AppIcons.package),
                     title: const Text('Kelola Produk (API)'),
                     subtitle: const Text('CRUD produk Mola API'),

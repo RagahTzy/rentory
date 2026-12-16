@@ -317,7 +317,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           Expanded(
             flex: 2,
             child: FilledButton(
-              onPressed: () => context.go('/booking/create/${product.id}'),
+              onPressed: () => context.push('/booking/create/${product.id}'),
               child: const Text('Sewa Sekarang'),
             ),
           ),
