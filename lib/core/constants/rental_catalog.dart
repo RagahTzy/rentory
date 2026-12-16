@@ -16,10 +16,25 @@ class RentalCategory {
 
 class RentalCatalog {
   /// Mapping kategori Mola (numeric ID) → RentalCategory.
-  /// CATATAN: ID ini harus disesuaikan dengan data aktual dari API Mola (/categories).
-  /// Gunakan `flutter run` lalu cek log untuk melihat kategori yang tersedia.
+  /// ID sesuai GET /categories (dicek 2026-12-16). Daftar kategori lengkap
+  /// tercetak di konsol debug saat katalog dimuat ("[Rentory] ... kategori Mola").
+  /// Tidak disewakan: 2 Fashion, 7–13 kue/minuman/hampers, 15 Photocard.
+  /// vnd_003 TechRent (status menunggu) sengaja belum diberi kategori.
   static const Map<int, RentalCategory> molaCategories = {
-    // Contoh mapping (sesuaikan dengan ID aktual dari API):
+    1: RentalCategory(
+      vendorId: 'vnd_001',
+      label: 'Elektronik',
+      aturanKhusus: 'Dilarang meng-install ulang sistem operasi. Kerusakan layar ditanggung penyewa.',
+    ),
+    4: RentalCategory(vendorId: 'vnd_001', label: 'Aksesoris Gadget'),
+    5: RentalCategory(
+      vendorId: 'vnd_002',
+      label: 'Olahraga & Outdoor',
+      aturanKhusus: 'Kembalikan dalam keadaan bersih. Kerusakan akibat pemakaian tidak wajar ditanggung penyewa.',
+    ),
+    3: RentalCategory(vendorId: 'vnd_004', label: 'Peralatan Rumah'),
+    6: RentalCategory(vendorId: 'vnd_004', label: 'Dekorasi Rumah'),
+    // Contoh lama (DummyJSON, tidak dipakai):
     // 1: RentalCategory(vendorId: 'vnd_001', label: 'Smartphone'),
     // 2: RentalCategory(vendorId: 'vnd_001', label: 'Tablet'),
     // 3: RentalCategory(vendorId: 'vnd_001', label: 'Aksesoris Gadget'),

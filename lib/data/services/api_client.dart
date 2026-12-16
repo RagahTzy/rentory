@@ -34,6 +34,15 @@ class ApiClient {
   static Future<dynamic> get(String path, {Map<String, String>? query, bool auth = true}) =>
       _send('GET', path, query: query, auth: auth);
 
+  /// GET untuk endpoint berhalaman (list produk, kategori).
+  /// Mola mengirim `{success, message, data: [...], pagination: {...}}` —
+  /// `pagination` ada DI LUAR `data`, jadi `get()` (yang hanya mengembalikan
+  /// `data`) membuangnya. Method ini mengembalikan seluruh body.
+  static Future<Map<String, dynamic>> getPage(String path, {Map<String, String>? query, bool auth = true}) async {
+    final body = await _send('GET', path, query: query, auth: auth, envelope: true);
+    return body is Map<String, dynamic> ? body : {'data': body};
+  }
+
   static Future<dynamic> post(String path, {Object? body, bool auth = true}) =>
       _send('POST', path, body: body, auth: auth);
 
@@ -88,6 +97,7 @@ class ApiClient {
     Map<String, String>? query,
     Object? body,
     bool auth = true,
+    bool envelope = false,
   }) async {
     final uri = Uri.parse('${ApiConstants.baseUrl}$path').replace(queryParameters: query);
     final headers = <String, String>{
@@ -119,13 +129,13 @@ class ApiClient {
 
     // Mola API tidak punya refresh token endpoint.
     // Jika 401, langsung lempar error — caller handle logout.
-    return _decodeMolaResponse(response);
+    return _decodeMolaResponse(response, envelope: envelope);
   }
 
   /// Decode response Mola API: `{success: bool, message: String, data: dynamic}`.
-  /// Sukses: kembalikan `data`.
+  /// Sukses: kembalikan `data` (atau seluruh body jika [envelope]).
   /// Gagal: lempar `ApiException` dengan `message` dari server.
-  static dynamic _decodeMolaResponse(http.Response response) {
+  static dynamic _decodeMolaResponse(http.Response response, {bool envelope = false}) {
     dynamic raw;
     if (response.body.isNotEmpty) {
       try {
@@ -149,6 +159,7 @@ class ApiClient {
         final data = raw['data'];
 
         if (success) {
+          if (envelope) return raw;
           return data; // Kembalikan data langsung (bisa null, Map, List, dll)
         } else {
           throw ApiException(message ?? 'Request gagal', statusCode: response.statusCode);

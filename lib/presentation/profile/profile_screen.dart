@@ -7,10 +7,10 @@ import 'package:rentory/core/theme/app_icons.dart';
 
 import '../../core/auth/auth_state.dart';
 import '../../core/constants/app_constants.dart';
-import '../../data/mock/vendor_mock.dart';
 import '../../data/models/api_models.dart';
 import '../../data/models/user.dart';
 import '../../data/models/vendor.dart';
+import '../../data/providers/vendor_providers.dart';
 
 /// Profil pengguna berdasarkan data GET Mola API /profile.
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -57,8 +57,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final authState = ref.watch(authStateProvider);
     final user = authState is Authenticated ? authState.user : null;
     final profile = authState is Authenticated ? authState.profile : null;
-    final vendorId = user?.vendorId;
-    final vendor = vendorId == null ? null : getVendorById(vendorId);
+    // Toko dari Hive/vendor_mock lewat provider yang sama dengan dashboard.
+    final vendor = ref.watch(currentVendorProvider).value;
 
     return Scaffold(
       appBar: AppBar(
@@ -178,6 +178,8 @@ class _InfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = profile;
     final rows = <(IconData, String, String?)>[
+      // ID user Mola API — dipakai sebagai `userId` toko di vendor_mock.dart.
+      (AppIcons.hash, 'ID Akun', user.id),
       (AppIcons.envelope, 'Email', user.email),
       (AppIcons.phone, 'No. HP', user.noHp),
       if (p != null) ...[

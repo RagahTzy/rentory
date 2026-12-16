@@ -4,17 +4,20 @@
 // rekening, koordinat, maupun opsi pengambilan. `userId` = id user Mola API
 // pemilik toko; akun yang memiliki toko otomatis berperan sebagai pengusaha.
 //
-// ⚠️ PENTING: `userId` di bawah ini adalah PLACEHOLDER.
-// Setelah register akun pengusaha di Mola API (POST /register), ganti `userId`
-// dengan `id` user yang didapat dari response login/profile Mola API (format: int, mis. 14, 15, dst).
-// Contoh: userId: '14' (bukan 'mola_vendor_1').
+// ⚠️ PENTING: `userId` di bawah ini adalah PLACEHOLDER (akun belum dibuat).
+// Cara mengisinya:
+//   1. Jalankan app → "Daftar" → buat 1 akun per toko (lihat PROGRESS.md).
+//   2. Login dengan akun itu → buka Profil → baris "ID Akun" (mis. 14).
+//   3. Ganti `userId` toko yang sesuai dengan ID itu sebagai string: userId: '14'.
+//   4. Logout → login lagi: akun otomatis jadi pengusaha & masuk Dashboard Toko.
+// Toko dengan statusVerifikasi 'menunggu' (vnd_003) akan tertahan di /vendor/pending.
 import 'dart:math';
 import '../../../data/models/vendor.dart';
 
 final List<Vendor> mockVendors = [
   Vendor(
     id: 'vnd_001',
-    userId: 'mola_vendor_1', // GANTI dengan ID user Mola API (int sebagai string, mis. '14')
+    userId: '72', // GANTI dengan ID user Mola API (int sebagai string, mis. '14')
     namaToko: 'Sewa Kamera Jaya',
     deskripsi: 'Penyewaan kamera & lens profesional. Melayani prewedding, event, corporate video, live streaming. Berpengalaman 5+ tahun.',
     logo: 'assets/logos/kamera_jaya.png',
@@ -42,7 +45,7 @@ final List<Vendor> mockVendors = [
   ),
   Vendor(
     id: 'vnd_002',
-    userId: 'mola_vendor_2', // GANTI dengan ID user Mola API (int sebagai string, mis. '15')
+    userId: '73', // GANTI dengan ID user Mola API (int sebagai string, mis. '15')
     namaToko: 'Tenda & Outdoor Bandung',
     deskripsi: 'Spesialis sewa peralatan camping & gunung. Tenda, sleeping bag, carrier, kompor, mattress. Ready untuk gunung 3000mdpl+.',
     logo: 'assets/logos/tenda_outdoor.png',
@@ -70,7 +73,7 @@ final List<Vendor> mockVendors = [
   ),
   Vendor(
     id: 'vnd_003',
-    userId: 'mola_vendor_3', // GANTI dengan ID user Mola API (int sebagai string, mis. '16')
+    userId: '75', // GANTI dengan ID user Mola API (int sebagai string, mis. '16')
     namaToko: 'TechRent Bandung',
     deskripsi: 'Sewa elektronik premium: MacBook, drone, proyektor, speaker, VR. Cocok event, presentasi, production. Termasuk setup teknisi.',
     logo: 'assets/logos/techrent.png',
@@ -98,7 +101,7 @@ final List<Vendor> mockVendors = [
   ),
   Vendor(
     id: 'vnd_004',
-    userId: 'mola_vendor_4', // GANTI dengan ID user Mola API (int sebagai string, mis. '17')
+    userId: '76', // GANTI dengan ID user Mola API (int sebagai string, mis. '17')
     namaToko: 'Roda Bebas Rental',
     deskripsi: 'Sewa kendaraan: motor matic, mobil MPV, sepeda gunung. STNK lengkap, asuransi, helmet disediakan. Bisa antar jemput.',
     logo: 'assets/logos/roda_bebas.png',

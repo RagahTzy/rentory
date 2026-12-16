@@ -7,15 +7,14 @@ import '../../core/auth/auth_state.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
 import '../../data/mock/booking_mock.dart';
-import '../../data/mock/vendor_mock.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/payment.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/vendor.dart';
 import '../../data/providers/payment_providers.dart';
+import '../../data/providers/vendor_providers.dart';
 import 'bookings/vendor_bookings_screen.dart';
 import 'products/vendor_products_screen.dart';
-import 'store_profile/vendor_store_profile_screen.dart';
 
 class VendorDashboardScreen extends ConsumerWidget {
   const VendorDashboardScreen({super.key});
@@ -24,10 +23,15 @@ class VendorDashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authStateProvider);
     
+    final vendorAsync = ref.watch(currentVendorProvider);
+
     return authState.maybeWhen(
       authenticated: (user, profile) {
-        final vendor = getVendorByUserId(user.id);
-        
+        if (vendorAsync.isLoading && !vendorAsync.hasValue) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        final vendor = vendorAsync.value;
+
         if (vendor == null) {
           return const Scaffold(
             body: Center(child: Text('Toko tidak ditemukan')),
@@ -64,7 +68,10 @@ class VendorDashboardScreen extends ConsumerWidget {
           ),
           body: RefreshIndicator(
             onRefresh: () async {
-              ref.invalidate(authStateProvider);
+              // Jangan invalidate authStateProvider: itu me-reset sesi ke
+              // Initial sehingga guard melempar user ke halaman login.
+              ref.invalidate(currentVendorProvider);
+              await ref.read(currentVendorProvider.future);
             },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -167,20 +174,22 @@ class _StoreHeaderCard extends StatelessWidget {
     final isActive = vendor.statusVerifikasi == AppConstants.statusAktif;
     
     return Card(
+      margin: EdgeInsets.zero, // margin tema (16 kiri-kanan) bikin kartu sempit & tidak sejajar
       elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Row(
           children: [
+            // Logo hanya dipakai jika berupa URL. Path 'assets/logos/*.png' di
+            // vendor_mock tidak ada filenya (folder assets/ sudah dihapus) →
+            // dulu lingkaran kosong + error "Unable to load asset".
             CircleAvatar(
               radius: 36,
               backgroundColor: theme.colorScheme.primaryContainer,
-              backgroundImage: vendor.logo != null && vendor.logo!.isNotEmpty
-                  ? AssetImage(vendor.logo!)
-                  : null,
-              child: vendor.logo == null || vendor.logo!.isEmpty
-                  ? Icon(AppIcons.storefront, size: 36, color: theme.colorScheme.primary)
-                  : null,
+              backgroundImage: vendor.logo.startsWith('http') ? NetworkImage(vendor.logo) : null,
+              child: vendor.logo.startsWith('http')
+                  ? null
+                  : Icon(AppIcons.storefront, size: 36, color: theme.colorScheme.primary),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -260,13 +269,9 @@ class _QuickStatsGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 1.5,
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
+    return _EqualHeightGrid(
+      columns: 2,
+      spacing: 12,
       children: [
         _StatCard(
           icon: AppIcons.calendar,
@@ -315,15 +320,21 @@ class _StatCard extends StatelessWidget {
     final theme = Theme.of(context);
     
     return Card(
+      margin: EdgeInsets.zero, // margin tema (16 kiri-kanan) bikin kartu sempit & tidak sejajar
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.7))),
+                // Expanded: label panjang ("Menunggu Konfirmasi") turun baris,
+                // bukan mendorong ikon keluar kartu (dulu overflow ke kanan).
+                Expanded(
+                  child: Text(label, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.7))),
+                ),
+                const SizedBox(width: 8),
                 CircleAvatar(
                   radius: 16,
                   backgroundColor: color.withValues(alpha: 0.1),
@@ -331,8 +342,14 @@ class _StatCard extends StatelessWidget {
                 ),
               ],
             ),
-            const Spacer(),
-            Text(value, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 16),
+            const Spacer(), // angka rata bawah di kartu yang sebaris
+            // Nominal besar ("Rp 1.250.000") mengecil agar muat, tidak terpotong.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(value, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+            ),
           ],
         ),
       ),
@@ -399,15 +416,56 @@ class _ActionCardsGrid extends StatelessWidget {
       children: [
         Text('Menu Cepat', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 1.0,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          children: actions.map((a) => _ActionCard(action: a, enabled: isActive)).toList(),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // 3 kolom, kecuali kotak jadi lebih sempit dari ±96 dp × skala teks
+            // (HP kecil / huruf diperbesar) → 2 kolom agar kata tidak terpotong.
+            const spacing = 12.0;
+            final minCell = MediaQuery.textScalerOf(context).scale(96);
+            final fit = ((constraints.maxWidth + spacing) / (minCell + spacing)).floor();
+            return _EqualHeightGrid(
+              columns: fit.clamp(2, 3),
+              spacing: spacing,
+              children: actions.map((a) => _ActionCard(action: a, enabled: isActive)).toList(),
+            );
+          },
         ),
+      ],
+    );
+  }
+}
+
+/// Grid N kolom yang tinggi barisnya MENGIKUTI ISI, bukan rasio tetap.
+///
+/// Dulu memakai `GridView.count(childAspectRatio: ...)`: tinggi kotak dipaksa
+/// dari lebarnya, jadi di HP (kotak ±100 dp) judul 2 baris + keterangan
+/// tidak muat → "BOTTOM OVERFLOWED". Di sini tiap baris setinggi kartu
+/// tertingginya (IntrinsicHeight), dan kartu sebaris tetap sama tinggi.
+class _EqualHeightGrid extends StatelessWidget {
+  final int columns;
+  final double spacing;
+  final List<Widget> children;
+
+  const _EqualHeightGrid({required this.columns, required this.spacing, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var start = 0; start < children.length; start += columns) ...[
+          if (start > 0) SizedBox(height: spacing),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = start; i < start + columns; i++) ...[
+                  if (i > start) SizedBox(width: spacing),
+                  Expanded(child: i < children.length ? children[i] : const SizedBox.shrink()),
+                ],
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -440,12 +498,14 @@ class _ActionCard extends StatelessWidget {
     final theme = Theme.of(context);
     
     return Card(
+      margin: EdgeInsets.zero, // margin tema (16 kiri-kanan) bikin kartu sempit & tidak sejajar
       color: enabled ? theme.colorScheme.surface : theme.colorScheme.surfaceContainerHighest,
       child: InkWell(
         onTap: enabled ? action.onTap : null,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          // Padding samping lebih kecil: kotak 3 kolom di HP hanya ±100 dp.
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -498,9 +558,14 @@ class _SectionHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Row(
+        // Expanded + Flexible: judul panjang turun baris, tidak mendorong
+        // tombol "Lihat Semua" keluar layar (dulu overflow ke kanan di HP).
+        Expanded(
+          child: Row(
           children: [
-            Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+            Flexible(
+              child: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+            ),
             if (count != null) ...[
               const SizedBox(width: 8),
               Container(
@@ -513,6 +578,7 @@ class _SectionHeader extends StatelessWidget {
               ),
             ],
           ],
+          ),
         ),
         if (onTap != null)
           TextButton.icon(
@@ -895,6 +961,7 @@ class _RecentActivityList extends StatelessWidget {
     final theme = Theme.of(context);
     
     return Card(
+      margin: EdgeInsets.zero, // margin tema (16 kiri-kanan) bikin kartu sempit & tidak sejajar
       child: Column(
         children: [
           ...bookings.take(3).map((b) => ListTile(

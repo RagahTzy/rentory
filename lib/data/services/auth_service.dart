@@ -10,7 +10,6 @@ import 'package:http/http.dart' as http;
 
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_constants.dart';
-import '../mock/vendor_mock.dart';
 import '../models/api_models.dart';
 import '../models/user.dart';
 import '../models/vendor.dart';
@@ -47,9 +46,15 @@ class AuthService {
         'password_confirmation': passwordConfirmation,
       },
     );
-    final loginData = LoginData.fromJson(json as Map<String, dynamic>);
-    await TokenStorage.saveToken(loginData.token);
-    return await fetchCurrentUser();
+    // Bentuk respons /register tidak terdokumentasi pasti. Kalau sudah berisi
+    // {user, token} → pakai tokennya. Kalau tidak (mis. hanya data user),
+    // akun tetap sudah terbuat → login biasa dengan email & password tadi.
+    if (json is Map<String, dynamic> && json['token'] is String && json['user'] is Map) {
+      final loginData = LoginData.fromJson(json);
+      await TokenStorage.saveToken(loginData.token);
+      return await fetchCurrentUser();
+    }
+    return await loginWithApi(email, password);
   }
 
   /// Login dengan EMAIL + password langsung (tidak perlu cari username).
@@ -177,14 +182,8 @@ class AuthService {
   static Future<User> userFromMola(MolaUser apiUser, MolaProfile? profile) async {
     final id = '${apiUser.id}';
 
-    // Cek vendor di mock DULU (untuk backward compat), lalu Hive (VendorService)
-    Vendor? vendor;
-    if (apiUser.role != 'admin') {
-      vendor = getVendorByUserId(id);
-      if (vendor == null) {
-        vendor = await VendorService.getVendorByUserId(id);
-      }
-    }
+    // Toko milik user: Hive (hasil daftar/edit di aplikasi) lalu vendor_mock.
+    final Vendor? vendor = apiUser.role == 'admin' ? null : await VendorService.findByUserId(id);
 
     final String role;
     final String status;

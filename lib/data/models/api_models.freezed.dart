@@ -592,7 +592,7 @@ as String,
 /// @nodoc
 mixin _$MolaProfile {
 
- String get fullName; String? get gender; String? get birthDate; String? get avatar; String? get address; String? get city; String? get province; String? get postalCode;
+ String? get fullName; String? get gender; String? get birthDate; String? get avatar; String? get address; String? get city; String? get province; String? get postalCode;
 /// Create a copy of MolaProfile
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -630,7 +630,7 @@ abstract mixin class $MolaProfileCopyWith<$Res>  {
   factory $MolaProfileCopyWith(MolaProfile value, $Res Function(MolaProfile) _then) = _$MolaProfileCopyWithImpl;
 @useResult
 $Res call({
- String fullName, String? gender, String? birthDate, String? avatar, String? address, String? city, String? province, String? postalCode
+ String? fullName, String? gender, String? birthDate, String? avatar, String? address, String? city, String? province, String? postalCode
 });
 
 
@@ -647,10 +647,10 @@ class _$MolaProfileCopyWithImpl<$Res>
 
 /// Create a copy of MolaProfile
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? fullName = null,Object? gender = freezed,Object? birthDate = freezed,Object? avatar = freezed,Object? address = freezed,Object? city = freezed,Object? province = freezed,Object? postalCode = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? fullName = freezed,Object? gender = freezed,Object? birthDate = freezed,Object? avatar = freezed,Object? address = freezed,Object? city = freezed,Object? province = freezed,Object? postalCode = freezed,}) {
   return _then(MolaProfile(
-fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
-as String,gender: freezed == gender ? _self.gender : gender // ignore: cast_nullable_to_non_nullable
+fullName: freezed == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
+as String?,gender: freezed == gender ? _self.gender : gender // ignore: cast_nullable_to_non_nullable
 as String?,birthDate: freezed == birthDate ? _self.birthDate : birthDate // ignore: cast_nullable_to_non_nullable
 as String?,avatar: freezed == avatar ? _self.avatar : avatar // ignore: cast_nullable_to_non_nullable
 as String?,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
@@ -742,7 +742,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String fullName,  String? gender,  String? birthDate,  String? avatar,  String? address,  String? city,  String? province,  String? postalCode)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? fullName,  String? gender,  String? birthDate,  String? avatar,  String? address,  String? city,  String? province,  String? postalCode)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MolaProfile() when $default != null:
 return $default(_that.fullName,_that.gender,_that.birthDate,_that.avatar,_that.address,_that.city,_that.province,_that.postalCode);case _:
@@ -763,7 +763,7 @@ return $default(_that.fullName,_that.gender,_that.birthDate,_that.avatar,_that.a
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String fullName,  String? gender,  String? birthDate,  String? avatar,  String? address,  String? city,  String? province,  String? postalCode)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? fullName,  String? gender,  String? birthDate,  String? avatar,  String? address,  String? city,  String? province,  String? postalCode)  $default,) {final _that = this;
 switch (_that) {
 case _MolaProfile():
 return $default(_that.fullName,_that.gender,_that.birthDate,_that.avatar,_that.address,_that.city,_that.province,_that.postalCode);case _:
@@ -783,7 +783,7 @@ return $default(_that.fullName,_that.gender,_that.birthDate,_that.avatar,_that.a
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String fullName,  String? gender,  String? birthDate,  String? avatar,  String? address,  String? city,  String? province,  String? postalCode)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? fullName,  String? gender,  String? birthDate,  String? avatar,  String? address,  String? city,  String? province,  String? postalCode)?  $default,) {final _that = this;
 switch (_that) {
 case _MolaProfile() when $default != null:
 return $default(_that.fullName,_that.gender,_that.birthDate,_that.avatar,_that.address,_that.city,_that.province,_that.postalCode);case _:
@@ -798,10 +798,10 @@ return $default(_that.fullName,_that.gender,_that.birthDate,_that.avatar,_that.a
 
 @JsonSerializable(fieldRename: FieldRename.snake)
 class _MolaProfile implements MolaProfile {
-  const _MolaProfile({required this.fullName, this.gender, this.birthDate, this.avatar, this.address, this.city, this.province, this.postalCode});
+  const _MolaProfile({this.fullName, this.gender, this.birthDate, this.avatar, this.address, this.city, this.province, this.postalCode});
   factory _MolaProfile.fromJson(Map<String, dynamic> json) => _$MolaProfileFromJson(json);
 
-@override final  String fullName;
+@override final  String? fullName;
 @override final  String? gender;
 @override final  String? birthDate;
 @override final  String? avatar;
@@ -845,7 +845,7 @@ abstract mixin class _$MolaProfileCopyWith<$Res> implements $MolaProfileCopyWith
   factory _$MolaProfileCopyWith(_MolaProfile value, $Res Function(_MolaProfile) _then) = __$MolaProfileCopyWithImpl;
 @override @useResult
 $Res call({
- String fullName, String? gender, String? birthDate, String? avatar, String? address, String? city, String? province, String? postalCode
+ String? fullName, String? gender, String? birthDate, String? avatar, String? address, String? city, String? province, String? postalCode
 });
 
 
@@ -862,10 +862,10 @@ class __$MolaProfileCopyWithImpl<$Res>
 
 /// Create a copy of MolaProfile
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? fullName = null,Object? gender = freezed,Object? birthDate = freezed,Object? avatar = freezed,Object? address = freezed,Object? city = freezed,Object? province = freezed,Object? postalCode = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? fullName = freezed,Object? gender = freezed,Object? birthDate = freezed,Object? avatar = freezed,Object? address = freezed,Object? city = freezed,Object? province = freezed,Object? postalCode = freezed,}) {
   return _then(_MolaProfile(
-fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
-as String,gender: freezed == gender ? _self.gender : gender // ignore: cast_nullable_to_non_nullable
+fullName: freezed == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
+as String?,gender: freezed == gender ? _self.gender : gender // ignore: cast_nullable_to_non_nullable
 as String?,birthDate: freezed == birthDate ? _self.birthDate : birthDate // ignore: cast_nullable_to_non_nullable
 as String?,avatar: freezed == avatar ? _self.avatar : avatar // ignore: cast_nullable_to_non_nullable
 as String?,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
@@ -883,7 +883,7 @@ as String?,
 /// @nodoc
 mixin _$ProfileData {
 
- MolaUser get user; MolaProfile get profile;
+ MolaUser get user; MolaProfile? get profile;
 /// Create a copy of ProfileData
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -921,11 +921,11 @@ abstract mixin class $ProfileDataCopyWith<$Res>  {
   factory $ProfileDataCopyWith(ProfileData value, $Res Function(ProfileData) _then) = _$ProfileDataCopyWithImpl;
 @useResult
 $Res call({
- MolaUser user, MolaProfile profile
+ MolaUser user, MolaProfile? profile
 });
 
 
-$MolaUserCopyWith<$Res> get user;$MolaProfileCopyWith<$Res> get profile;
+$MolaUserCopyWith<$Res> get user;$MolaProfileCopyWith<$Res>? get profile;
 
 }
 /// @nodoc
@@ -938,11 +938,11 @@ class _$ProfileDataCopyWithImpl<$Res>
 
 /// Create a copy of ProfileData
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? profile = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? profile = freezed,}) {
   return _then(ProfileData(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
-as MolaUser,profile: null == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
-as MolaProfile,
+as MolaUser,profile: freezed == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
+as MolaProfile?,
   ));
 }
 /// Create a copy of ProfileData
@@ -958,9 +958,12 @@ $MolaUserCopyWith<$Res> get user {
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$MolaProfileCopyWith<$Res> get profile {
-  
-  return $MolaProfileCopyWith<$Res>(_self.profile, (value) {
+$MolaProfileCopyWith<$Res>? get profile {
+    if (_self.profile == null) {
+    return null;
+  }
+
+  return $MolaProfileCopyWith<$Res>(_self.profile!, (value) {
     return _then(_self.copyWith(profile: value));
   });
 }
@@ -1045,7 +1048,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( MolaUser user,  MolaProfile profile)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( MolaUser user,  MolaProfile? profile)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ProfileData() when $default != null:
 return $default(_that.user,_that.profile);case _:
@@ -1066,7 +1069,7 @@ return $default(_that.user,_that.profile);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( MolaUser user,  MolaProfile profile)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( MolaUser user,  MolaProfile? profile)  $default,) {final _that = this;
 switch (_that) {
 case _ProfileData():
 return $default(_that.user,_that.profile);case _:
@@ -1086,7 +1089,7 @@ return $default(_that.user,_that.profile);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( MolaUser user,  MolaProfile profile)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( MolaUser user,  MolaProfile? profile)?  $default,) {final _that = this;
 switch (_that) {
 case _ProfileData() when $default != null:
 return $default(_that.user,_that.profile);case _:
@@ -1101,11 +1104,11 @@ return $default(_that.user,_that.profile);case _:
 
 @JsonSerializable(fieldRename: FieldRename.snake)
 class _ProfileData implements ProfileData {
-  const _ProfileData({required this.user, required this.profile});
+  const _ProfileData({required this.user, this.profile});
   factory _ProfileData.fromJson(Map<String, dynamic> json) => _$ProfileDataFromJson(json);
 
 @override final  MolaUser user;
-@override final  MolaProfile profile;
+@override final  MolaProfile? profile;
 
 /// Create a copy of ProfileData
 /// with the given fields replaced by the non-null parameter values.
@@ -1142,11 +1145,11 @@ abstract mixin class _$ProfileDataCopyWith<$Res> implements $ProfileDataCopyWith
   factory _$ProfileDataCopyWith(_ProfileData value, $Res Function(_ProfileData) _then) = __$ProfileDataCopyWithImpl;
 @override @useResult
 $Res call({
- MolaUser user, MolaProfile profile
+ MolaUser user, MolaProfile? profile
 });
 
 
-@override $MolaUserCopyWith<$Res> get user;@override $MolaProfileCopyWith<$Res> get profile;
+@override $MolaUserCopyWith<$Res> get user;@override $MolaProfileCopyWith<$Res>? get profile;
 
 }
 /// @nodoc
@@ -1159,11 +1162,11 @@ class __$ProfileDataCopyWithImpl<$Res>
 
 /// Create a copy of ProfileData
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? user = null,Object? profile = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? user = null,Object? profile = freezed,}) {
   return _then(_ProfileData(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
-as MolaUser,profile: null == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
-as MolaProfile,
+as MolaUser,profile: freezed == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
+as MolaProfile?,
   ));
 }
 
@@ -1180,9 +1183,12 @@ $MolaUserCopyWith<$Res> get user {
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$MolaProfileCopyWith<$Res> get profile {
-  
-  return $MolaProfileCopyWith<$Res>(_self.profile, (value) {
+$MolaProfileCopyWith<$Res>? get profile {
+    if (_self.profile == null) {
+    return null;
+  }
+
+  return $MolaProfileCopyWith<$Res>(_self.profile!, (value) {
     return _then(_self.copyWith(profile: value));
   });
 }
@@ -1780,7 +1786,7 @@ as String?,
 /// @nodoc
 mixin _$MolaProduct {
 
- int get id; int get categoryId; String get name; String get slug; String get sku; String get description; int get price; int get stock; double get weight; bool get isActive; String? get image; String? get createdAt; String? get updatedAt; MolaCategory? get category;
+ int get id;@JsonKey(readValue: _readCategoryId, fromJson: _toInt) int get categoryId; String get name; String get slug; String get sku; String get description;@JsonKey(fromJson: _toInt) int get price;@JsonKey(fromJson: _toInt) int get stock;@JsonKey(fromJson: _toDouble) double get weight; bool get isActive;@JsonKey(readValue: _readImageUrl) String? get image; String? get createdAt; String? get updatedAt; MolaCategory? get category;
 /// Create a copy of MolaProduct
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1818,7 +1824,7 @@ abstract mixin class $MolaProductCopyWith<$Res>  {
   factory $MolaProductCopyWith(MolaProduct value, $Res Function(MolaProduct) _then) = _$MolaProductCopyWithImpl;
 @useResult
 $Res call({
- int id, int categoryId, String name, String slug, String sku, String description, int price, int stock, double weight, bool isActive, String? image, String? createdAt, String? updatedAt, MolaCategory? category
+ int id,@JsonKey(readValue: _readCategoryId, fromJson: _toInt) int categoryId, String name, String slug, String sku, String description,@JsonKey(fromJson: _toInt) int price,@JsonKey(fromJson: _toInt) int stock,@JsonKey(fromJson: _toDouble) double weight, bool isActive,@JsonKey(readValue: _readImageUrl) String? image, String? createdAt, String? updatedAt, MolaCategory? category
 });
 
 
@@ -1948,7 +1954,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int categoryId,  String name,  String slug,  String sku,  String description,  int price,  int stock,  double weight,  bool isActive,  String? image,  String? createdAt,  String? updatedAt,  MolaCategory? category)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id, @JsonKey(readValue: _readCategoryId, fromJson: _toInt)  int categoryId,  String name,  String slug,  String sku,  String description, @JsonKey(fromJson: _toInt)  int price, @JsonKey(fromJson: _toInt)  int stock, @JsonKey(fromJson: _toDouble)  double weight,  bool isActive, @JsonKey(readValue: _readImageUrl)  String? image,  String? createdAt,  String? updatedAt,  MolaCategory? category)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MolaProduct() when $default != null:
 return $default(_that.id,_that.categoryId,_that.name,_that.slug,_that.sku,_that.description,_that.price,_that.stock,_that.weight,_that.isActive,_that.image,_that.createdAt,_that.updatedAt,_that.category);case _:
@@ -1969,7 +1975,7 @@ return $default(_that.id,_that.categoryId,_that.name,_that.slug,_that.sku,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int categoryId,  String name,  String slug,  String sku,  String description,  int price,  int stock,  double weight,  bool isActive,  String? image,  String? createdAt,  String? updatedAt,  MolaCategory? category)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id, @JsonKey(readValue: _readCategoryId, fromJson: _toInt)  int categoryId,  String name,  String slug,  String sku,  String description, @JsonKey(fromJson: _toInt)  int price, @JsonKey(fromJson: _toInt)  int stock, @JsonKey(fromJson: _toDouble)  double weight,  bool isActive, @JsonKey(readValue: _readImageUrl)  String? image,  String? createdAt,  String? updatedAt,  MolaCategory? category)  $default,) {final _that = this;
 switch (_that) {
 case _MolaProduct():
 return $default(_that.id,_that.categoryId,_that.name,_that.slug,_that.sku,_that.description,_that.price,_that.stock,_that.weight,_that.isActive,_that.image,_that.createdAt,_that.updatedAt,_that.category);case _:
@@ -1989,7 +1995,7 @@ return $default(_that.id,_that.categoryId,_that.name,_that.slug,_that.sku,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int categoryId,  String name,  String slug,  String sku,  String description,  int price,  int stock,  double weight,  bool isActive,  String? image,  String? createdAt,  String? updatedAt,  MolaCategory? category)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id, @JsonKey(readValue: _readCategoryId, fromJson: _toInt)  int categoryId,  String name,  String slug,  String sku,  String description, @JsonKey(fromJson: _toInt)  int price, @JsonKey(fromJson: _toInt)  int stock, @JsonKey(fromJson: _toDouble)  double weight,  bool isActive, @JsonKey(readValue: _readImageUrl)  String? image,  String? createdAt,  String? updatedAt,  MolaCategory? category)?  $default,) {final _that = this;
 switch (_that) {
 case _MolaProduct() when $default != null:
 return $default(_that.id,_that.categoryId,_that.name,_that.slug,_that.sku,_that.description,_that.price,_that.stock,_that.weight,_that.isActive,_that.image,_that.createdAt,_that.updatedAt,_that.category);case _:
@@ -2004,20 +2010,20 @@ return $default(_that.id,_that.categoryId,_that.name,_that.slug,_that.sku,_that.
 
 @JsonSerializable(fieldRename: FieldRename.snake)
 class _MolaProduct implements MolaProduct {
-  const _MolaProduct({required this.id, required this.categoryId, required this.name, required this.slug, required this.sku, required this.description, required this.price, required this.stock, required this.weight, this.isActive = true, this.image, this.createdAt, this.updatedAt, this.category});
+  const _MolaProduct({required this.id, @JsonKey(readValue: _readCategoryId, fromJson: _toInt) required this.categoryId, required this.name, required this.slug, this.sku = '', this.description = '', @JsonKey(fromJson: _toInt) required this.price, @JsonKey(fromJson: _toInt) required this.stock, @JsonKey(fromJson: _toDouble) this.weight = 0, this.isActive = true, @JsonKey(readValue: _readImageUrl) this.image, this.createdAt, this.updatedAt, this.category});
   factory _MolaProduct.fromJson(Map<String, dynamic> json) => _$MolaProductFromJson(json);
 
 @override final  int id;
-@override final  int categoryId;
+@override@JsonKey(readValue: _readCategoryId, fromJson: _toInt) final  int categoryId;
 @override final  String name;
 @override final  String slug;
-@override final  String sku;
-@override final  String description;
-@override final  int price;
-@override final  int stock;
-@override final  double weight;
+@override@JsonKey() final  String sku;
+@override@JsonKey() final  String description;
+@override@JsonKey(fromJson: _toInt) final  int price;
+@override@JsonKey(fromJson: _toInt) final  int stock;
+@override@JsonKey(fromJson: _toDouble) final  double weight;
 @override@JsonKey() final  bool isActive;
-@override final  String? image;
+@override@JsonKey(readValue: _readImageUrl) final  String? image;
 @override final  String? createdAt;
 @override final  String? updatedAt;
 @override final  MolaCategory? category;
@@ -2057,7 +2063,7 @@ abstract mixin class _$MolaProductCopyWith<$Res> implements $MolaProductCopyWith
   factory _$MolaProductCopyWith(_MolaProduct value, $Res Function(_MolaProduct) _then) = __$MolaProductCopyWithImpl;
 @override @useResult
 $Res call({
- int id, int categoryId, String name, String slug, String sku, String description, int price, int stock, double weight, bool isActive, String? image, String? createdAt, String? updatedAt, MolaCategory? category
+ int id,@JsonKey(readValue: _readCategoryId, fromJson: _toInt) int categoryId, String name, String slug, String sku, String description,@JsonKey(fromJson: _toInt) int price,@JsonKey(fromJson: _toInt) int stock,@JsonKey(fromJson: _toDouble) double weight, bool isActive,@JsonKey(readValue: _readImageUrl) String? image, String? createdAt, String? updatedAt, MolaCategory? category
 });
 
 

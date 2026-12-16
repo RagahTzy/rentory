@@ -48,6 +48,7 @@ import '../auth/auth_state.dart';
 import '../constants/app_constants.dart';
 
 const _vendorPendingPath = '/vendor/pending';
+const _vendorRegisterPath = '/auth/vendor-register';
 
 /// Guard navigasi. Dipisah dari GoRouter supaya mudah dibaca & dites.
 String? authRedirect(AuthState authState, String location) {
@@ -57,11 +58,17 @@ String? authRedirect(AuthState authState, String location) {
   final isAuthRoute = location.startsWith('/auth');
 
   if (authState is! Authenticated) {
-    return isAuthRoute ? null : '/auth/login';
+    // Daftar toko butuh akun yang sudah login (toko ditautkan ke user ID).
+    return (isAuthRoute && location != _vendorRegisterPath) ? null : '/auth/login';
   }
 
   final user = authState.user;
   final home = homePathFor(user);
+
+  // Pengecualian /auth/*: penyewa yang sudah login boleh mendaftarkan toko.
+  if (location == _vendorRegisterPath) {
+    return user.role == AppConstants.rolePenyewa ? null : home;
+  }
 
   if (isAuthRoute) return home;
 
@@ -202,7 +209,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const VendorPendingScreen(),
       ),
       GoRoute(
-        path: '/vendor/profile',
+        path: '/vendor/store-profile',
         builder: (context, state) => const StoreProfileScreen(),
       ),
       GoRoute(

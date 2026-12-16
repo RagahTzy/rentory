@@ -36,7 +36,7 @@ Map<String, dynamic> _$MolaUserToJson(_MolaUser instance) => <String, dynamic>{
 };
 
 _MolaProfile _$MolaProfileFromJson(Map<String, dynamic> json) => _MolaProfile(
-  fullName: json['full_name'] as String,
+  fullName: json['full_name'] as String?,
   gender: json['gender'] as String?,
   birthDate: json['birth_date'] as String?,
   avatar: json['avatar'] as String?,
@@ -60,7 +60,9 @@ Map<String, dynamic> _$MolaProfileToJson(_MolaProfile instance) =>
 
 _ProfileData _$ProfileDataFromJson(Map<String, dynamic> json) => _ProfileData(
   user: MolaUser.fromJson(json['user'] as Map<String, dynamic>),
-  profile: MolaProfile.fromJson(json['profile'] as Map<String, dynamic>),
+  profile: json['profile'] == null
+      ? null
+      : MolaProfile.fromJson(json['profile'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$ProfileDataToJson(_ProfileData instance) =>
@@ -122,16 +124,16 @@ Map<String, dynamic> _$MolaCategoryToJson(_MolaCategory instance) =>
 
 _MolaProduct _$MolaProductFromJson(Map<String, dynamic> json) => _MolaProduct(
   id: (json['id'] as num).toInt(),
-  categoryId: (json['category_id'] as num).toInt(),
+  categoryId: _toInt(_readCategoryId(json, 'category_id')),
   name: json['name'] as String,
   slug: json['slug'] as String,
-  sku: json['sku'] as String,
-  description: json['description'] as String,
-  price: (json['price'] as num).toInt(),
-  stock: (json['stock'] as num).toInt(),
-  weight: (json['weight'] as num).toDouble(),
+  sku: json['sku'] as String? ?? '',
+  description: json['description'] as String? ?? '',
+  price: _toInt(json['price']),
+  stock: _toInt(json['stock']),
+  weight: json['weight'] == null ? 0 : _toDouble(json['weight']),
   isActive: json['is_active'] as bool? ?? true,
-  image: json['image'] as String?,
+  image: _readImageUrl(json, 'image') as String?,
   createdAt: json['created_at'] as String?,
   updatedAt: json['updated_at'] as String?,
   category: json['category'] == null

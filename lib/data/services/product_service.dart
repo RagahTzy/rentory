@@ -4,6 +4,7 @@
 // Endpoint produk & kategori publik (tidak butuh token).
 // Field khusus sewa (toko, tarif, aturan) dari RentalCatalog.
 
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/api_constants.dart';
@@ -34,22 +35,24 @@ class ProductService {
   // Katalog sewa (Read) - Endpoint publik
   // ===========================================================================
 
-  /// GET /products?limit=0 + GET /categories, lalu disaring ke kategori
+  /// Semua halaman GET /products + GET /categories, lalu disaring ke kategori
   /// yang disewakan dan dilengkapi data sewa (tarif, vendor, aturan).
   static Future<Catalog> fetchCatalog() async {
     final results = await Future.wait([
-      ApiClient.get(ApiConstants.products, query: {'per_page': '100'}),
-      ApiClient.get(ApiConstants.categories),
+      _fetchAllPages(ApiConstants.products),
+      _fetchAllPages(ApiConstants.categories),
     ]);
 
-    final productList = ProductListData.fromJson(results[0] as Map<String, dynamic>);
-    final products = productList.products
+    final apiProducts = results[0].map((e) => MolaProduct.fromJson(e as Map<String, dynamic>)).toList();
+    final apiCategories = results[1].map((e) => MolaCategory.fromJson(e as Map<String, dynamic>)).toList();
+    _logCategories(apiCategories, apiProducts);
+
+    final products = apiProducts
         .map(toRentalProduct)
         .whereType<Product>()
         .toList();
 
-    final categories = (results[1] as List<dynamic>)
-        .map((e) => MolaCategory.fromJson(e as Map<String, dynamic>))
+    final categories = apiCategories
         .where((c) => RentalCatalog.isRentableByMolaId(c.id))
         .map((c) => Category(
               id: '${c.id}',
@@ -60,6 +63,66 @@ class ProductService {
         .toList();
 
     return Catalog(products: products, categories: categories);
+  }
+
+  /// Ambil item dari semua halaman endpoint berhalaman (dibatasi [maxPages]).
+  /// `per_page` dikirim, tapi server boleh mengabaikannya — yang dipegang
+  /// adalah `pagination.last_page` dari respons.
+  static Future<List<dynamic>> _fetchAllPages(String path, {int maxPages = 20}) async {
+    final items = <dynamic>[];
+    for (var page = 1; page <= maxPages; page++) {
+      final body = await ApiClient.getPage(path, query: {'page': '$page', 'per_page': '100'});
+      final pageData = parsePage(body);
+      items.addAll(pageData.items);
+      final lastPage = pageData.pagination?.lastPage ?? page;
+      if (page >= lastPage || pageData.items.isEmpty) break;
+    }
+    return items;
+  }
+
+  /// Body list Mola → (items, pagination). Bentuk asli:
+  /// `{data: [...], pagination: {...}}`. Bentuk di dokumentasi lama
+  /// `{data: {products: [...], pagination: {...}}}` tetap didukung.
+  static ({List<dynamic> items, Pagination? pagination}) parsePage(Map<String, dynamic> body) {
+    final data = body['data'];
+    List<dynamic> items = const [];
+    Object? pagination = body['pagination'];
+    if (data is List) {
+      items = data;
+    } else if (data is Map) {
+      final inner = data['products'] ?? data['categories'] ?? data['data'];
+      if (inner is List) items = inner;
+      pagination ??= data['pagination'];
+    }
+    return (
+      items: items,
+      pagination: pagination is Map<String, dynamic> ? Pagination.fromJson(pagination) : null,
+    );
+  }
+
+  static ProductListData _productListFrom(Map<String, dynamic> body) {
+    final page = parsePage(body);
+    final products = page.items.map((e) => MolaProduct.fromJson(e as Map<String, dynamic>)).toList();
+    return ProductListData(
+      products: products,
+      pagination: page.pagination ??
+          Pagination(currentPage: 1, perPage: products.length, total: products.length, lastPage: 1),
+    );
+  }
+
+  /// Bantu mengisi `RentalCatalog.molaCategories`: cetak kategori Mola
+  /// (ID, nama, jumlah produk) ke konsol debug.
+  static void _logCategories(List<MolaCategory> categories, List<MolaProduct> products) {
+    if (!kDebugMode) return;
+    final counts = <int, int>{};
+    for (final p in products) {
+      counts[p.categoryId] = (counts[p.categoryId] ?? 0) + 1;
+    }
+    debugPrint('[Rentory] ${products.length} produk, ${categories.length} kategori Mola:');
+    for (final c in categories) {
+      final mark = RentalCatalog.isRentableByMolaId(c.id) ? 'disewakan' : '-';
+      debugPrint('  id=${c.id} "${c.name}" produk=${counts[c.id] ?? 0} $mark');
+    }
   }
 
   /// GET /products/{id} → produk sewa (detail lengkap).
@@ -91,34 +154,29 @@ class ProductService {
     if (minPrice != null) query['min_price'] = '$minPrice';
     if (maxPrice != null) query['max_price'] = '$maxPrice';
 
-    final json = await ApiClient.get(ApiConstants.products, query: query);
-    return ProductListData.fromJson(json as Map<String, dynamic>);
+    return _productListFrom(await ApiClient.getPage(ApiConstants.products, query: query));
   }
 
   /// GET /products/search?keyword=
   static Future<ProductListData> searchProducts(String keyword, {int page = 1, int perPage = 20}) async {
-    final json = await ApiClient.get(
+    return _productListFrom(await ApiClient.getPage(
       ApiConstants.productSearch,
       query: {'keyword': keyword, 'page': '$page', 'per_page': '$perPage'},
-    );
-    return ProductListData.fromJson(json as Map<String, dynamic>);
+    ));
   }
 
   /// GET /products/category/{categoryId}
   static Future<ProductListData> fetchProductsByCategory(int categoryId, {int page = 1, int perPage = 20}) async {
-    final json = await ApiClient.get(
+    return _productListFrom(await ApiClient.getPage(
       '${ApiConstants.productsByCategory}/$categoryId',
       query: {'page': '$page', 'per_page': '$perPage'},
-    );
-    return ProductListData.fromJson(json as Map<String, dynamic>);
+    ));
   }
 
-  /// GET /categories
+  /// GET /categories (semua halaman — API membatasi 10 per halaman)
   static Future<List<MolaCategory>> fetchCategories() async {
-    final json = await ApiClient.get(ApiConstants.categories);
-    return (json as List<dynamic>)
-        .map((e) => MolaCategory.fromJson(e as Map<String, dynamic>))
-        .toList();
+    final items = await _fetchAllPages(ApiConstants.categories);
+    return items.map((e) => MolaCategory.fromJson(e as Map<String, dynamic>)).toList();
   }
 
   /// GET /categories/{id}
