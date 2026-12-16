@@ -35,11 +35,13 @@ void main() {
     '/splash',
     '/auth/login',
     '/auth/forgot-password',
+    '/auth/vendor-register',
     '/home',
     '/product/121',
     '/vendor/dashboard',
     '/vendor/pending',
     '/vendor/products',
+    '/vendor/store-profile',
     '/admin/dashboard',
     '/admin/disputes',
   ];
@@ -75,6 +77,20 @@ void main() {
   test('vendor aktif tidak bisa membuka /vendor/pending', () {
     expect(_resolve(vendorAktif, '/vendor/pending'), '/vendor/dashboard');
     expect(_resolve(vendorAktif, '/vendor/products'), '/vendor/products');
+  });
+
+  test('daftar toko: hanya penyewa yang sudah login', () {
+    expect(_resolve(penyewa, '/auth/vendor-register'), '/auth/vendor-register');
+    expect(_resolve(const Unauthenticated(), '/auth/vendor-register'), '/auth/login');
+    expect(_resolve(vendorAktif, '/auth/vendor-register'), '/vendor/dashboard');
+    expect(_resolve(vendorPending, '/auth/vendor-register'), '/vendor/pending');
+    expect(_resolve(admin, '/auth/vendor-register'), '/admin/dashboard');
+  });
+
+  test('profil toko: hanya pengusaha terverifikasi', () {
+    expect(_resolve(vendorAktif, '/vendor/store-profile'), '/vendor/store-profile');
+    expect(_resolve(vendorPending, '/vendor/store-profile'), '/vendor/pending');
+    expect(_resolve(penyewa, '/vendor/store-profile'), '/home');
   });
 
   test('guard role: penyewa tidak bisa ke vendor/admin, vendor tidak bisa ke admin', () {

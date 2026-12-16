@@ -10,6 +10,19 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'api_models.freezed.dart';
 part 'api_models.g.dart';
 
+// Konverter toleran: Mola kadang mengirim angka sebagai teks ("149000.00").
+int _toInt(Object? v) => v is num ? v.toInt() : (num.tryParse('${v ?? ''}') ?? 0).toInt();
+double _toDouble(Object? v) => v is num ? v.toDouble() : (double.tryParse('${v ?? ''}') ?? 0);
+
+/// `category_id` jika ada; kalau tidak, ambil dari objek `category.id`.
+Object? _readCategoryId(Map<dynamic, dynamic> json, String key) {
+  final category = json['category'];
+  return json[key] ?? (category is Map ? category['id'] : null);
+}
+
+/// Utamakan `image_url` (URL lengkap) daripada `image` (path relatif).
+Object? _readImageUrl(Map<dynamic, dynamic> json, String key) => json['image_url'] ?? json[key];
+
 /// ===========================================================================
 /// AUTH MODELS
 /// ===========================================================================
@@ -47,7 +60,8 @@ abstract class MolaUser with _$MolaUser {
 abstract class MolaProfile with _$MolaProfile {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory MolaProfile({
-    required String fullName,
+    // Nullable: akun baru belum mengisi profil (full_name bisa null).
+    String? fullName,
     String? gender,
     String? birthDate,
     String? avatar,
@@ -66,7 +80,9 @@ abstract class ProfileData with _$ProfileData {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory ProfileData({
     required MolaUser user,
-    required MolaProfile profile,
+    // Nullable: GET /profile akun yang baru register → "profile": null.
+    // Dulu `required` → TypeError "Null is not a subtype of Map" saat daftar.
+    MolaProfile? profile,
   }) = _ProfileData;
 
   factory ProfileData.fromJson(Map<String, dynamic> json) => _$ProfileDataFromJson(json);
@@ -120,18 +136,22 @@ abstract class MolaCategory with _$MolaCategory {
 @freezed
 abstract class MolaProduct with _$MolaProduct {
   @JsonSerializable(fieldRename: FieldRename.snake)
+  // Bentuk ASLI GET /products (dicek 2026-12-16) berbeda dari dokumentasi:
+  //   - tidak ada `category_id`, yang ada `category: {id, name, slug}`
+  //   - `price` & `weight` berupa teks desimal: "149000.00", "150.00"
+  //   - `image` = path relatif; URL lengkap ada di `image_url`
   const factory MolaProduct({
     required int id,
-    required int categoryId,
+    @JsonKey(readValue: _readCategoryId, fromJson: _toInt) required int categoryId,
     required String name,
     required String slug,
-    required String sku,
-    required String description,
-    required int price, // Harga dalam IDR (rupiah)
-    required int stock,
-    required double weight, // kg
+    @Default('') String sku,
+    @Default('') String description,
+    @JsonKey(fromJson: _toInt) required int price, // Harga dalam IDR (rupiah)
+    @JsonKey(fromJson: _toInt) required int stock,
+    @JsonKey(fromJson: _toDouble) @Default(0) double weight,
     @Default(true) bool isActive,
-    String? image, // Single image URL (bukan array seperti response DummyJSON lama)
+    @JsonKey(readValue: _readImageUrl) String? image, // URL gambar lengkap
     String? createdAt,
     String? updatedAt,
     // Relasi (opsional, tergantung include)

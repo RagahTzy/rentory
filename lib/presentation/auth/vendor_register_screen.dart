@@ -145,8 +145,14 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
 
       if (!mounted) return;
 
-      // Refresh auth state untuk update role jadi pengusaha
-      ref.invalidate(authStateProvider);
+      // Bentuk ulang User dari /profile supaya role jadi pengusaha.
+      // (Bukan ref.invalidate(authStateProvider): itu me-reset sesi → logout.)
+      try {
+        await ref.read(authStateProvider.notifier).refreshProfile();
+      } catch (_) {
+        // Gagal jaringan: toko sudah tersimpan, role ikut berubah saat login berikutnya.
+      }
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

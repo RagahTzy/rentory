@@ -3,12 +3,22 @@
 // Service untuk mengelola data vendor (toko) di local storage (Hive).
 // Digunakan untuk registrasi pengusaha baru & pengelolaan toko existing.
 
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:hive_flutter/hive_flutter.dart';
+import '../mock/vendor_mock.dart' as mock;
 import '../models/vendor.dart';
 
 class VendorService {
+  /// Toko milik user (Mola user ID). Satu pintu untuk semua layar.
+  ///
+  /// Urutan: Hive DULU (toko hasil daftar/edit di aplikasi), baru vendor_mock.
+  /// Jadi kalau toko mock diedit lewat Profil Toko, salinan di Hive yang dipakai.
+  static Future<Vendor?> findByUserId(String userId) async {
+    return await getVendorByUserId(userId) ?? mock.getVendorByUserId(userId);
+  }
+
   static const String _boxName = 'vendors';
   static const String _keyPrefix = 'vendor_';
 
@@ -20,11 +30,22 @@ class VendorService {
     return Hive.box(_boxName);
   }
 
+  /// Vendor → Map yang isinya tipe dasar saja.
+  /// `vendor.toJson()` menaruh objek BankAccount apa adanya di 'rekening'
+  /// (tanpa explicit_to_json), dan Hive menolak tipe tanpa adapter.
+  static Map<String, dynamic> _toBox(Vendor vendor) =>
+      {...vendor.toJson(), 'rekening': vendor.rekening.toJson()};
+
+  /// Map dari Hive → Vendor. Map bersarang dari Hive bertipe
+  /// `Map<dynamic, dynamic>`, jadi dikonversi dalam (deep) dulu.
+  static Vendor _fromBox(dynamic raw) =>
+      Vendor.fromJson(jsonDecode(jsonEncode(raw)) as Map<String, dynamic>);
+
   /// Simpan vendor baru atau update existing
   /// Return vendor yang disimpan (dengan id yang sama)
   static Future<Vendor> saveVendor(Vendor vendor) async {
     final box = await openBox();
-    await box.put('$_keyPrefix${vendor.id}', vendor.toJson());
+    await box.put('$_keyPrefix${vendor.id}', _toBox(vendor));
     return vendor;
   }
 
@@ -33,7 +54,7 @@ class VendorService {
     final box = await openBox();
     final json = box.get('$_keyPrefix$id');
     if (json == null) return null;
-    return Vendor.fromJson(Map<String, dynamic>.from(json));
+    return _fromBox(json);
   }
 
   /// Ambil vendor by userId (Mola API user ID)
@@ -42,7 +63,7 @@ class VendorService {
     for (final key in box.keys) {
       final json = box.get(key);
       if (json != null) {
-        final vendor = Vendor.fromJson(Map<String, dynamic>.from(json));
+        final vendor = _fromBox(json);
         if (vendor.userId == userId) return vendor;
       }
     }
@@ -56,7 +77,7 @@ class VendorService {
     for (final key in box.keys) {
       final json = box.get(key);
       if (json != null) {
-        final vendor = Vendor.fromJson(Map<String, dynamic>.from(json));
+        final vendor = _fromBox(json);
         if (vendor.isActive) result.add(vendor);
       }
     }
@@ -70,7 +91,7 @@ class VendorService {
     for (final key in box.keys) {
       final json = box.get(key);
       if (json != null) {
-        final vendor = Vendor.fromJson(Map<String, dynamic>.from(json));
+        final vendor = _fromBox(json);
         if (vendor.isActive && vendor.kota.toLowerCase() == kota.toLowerCase()) {
           result.add(vendor);
         }
@@ -101,19 +122,23 @@ class VendorService {
 
   /// Cek apakah userId sudah punya vendor
   static Future<bool> hasVendor(String userId) async {
-    final vendor = await getVendorByUserId(userId);
+    final vendor = await findByUserId(userId);
     return vendor != null;
   }
 
-  /// Generate ID vendor baru (vnd_XXX)
+  /// Generate ID vendor baru (vnd_XXX).
+  /// ID di vendor_mock juga dihitung, supaya toko baru tidak bentrok dengan
+  /// toko mock (dulu box kosong → 'vnd_001' = sama dengan Sewa Kamera Jaya).
   static Future<String> generateVendorId() async {
     final box = await openBox();
+    final ids = [
+      ...box.keys.map((k) => k.toString().replaceFirst(_keyPrefix, '')),
+      ...mock.mockVendors.map((v) => v.id),
+    ];
     int maxNum = 0;
-    for (final key in box.keys) {
-      final str = key.toString().replaceFirst(_keyPrefix, '');
-      if (str.startsWith('vnd_')) {
-        final numStr = str.substring(4);
-        final num = int.tryParse(numStr) ?? 0;
+    for (final id in ids) {
+      if (id.startsWith('vnd_')) {
+        final num = int.tryParse(id.substring(4)) ?? 0;
         if (num > maxNum) maxNum = num;
       }
     }

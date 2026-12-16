@@ -48,19 +48,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
 
     try {
-      await AuthService.register(
+      // AuthService.register sudah simpan token & ambil /profile,
+      // tapi state login di Riverpod harus diisi di sini (dulu tidak →
+      // selalu error "Session not found" walau akun sudah terbuat).
+      final session = await AuthService.register(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
         phone: _phoneController.text.trim(),
         password: _passwordController.text,
         passwordConfirmation: _confirmPasswordController.text,
       );
+      ref.read(authStateProvider.notifier).setUser(session.user, profile: session.profileApi);
       if (!mounted) return;
-      // AuthService.register sudah handle login & save token
-      final authState = ref.read(authStateProvider);
-      final user = (authState is Authenticated) ? authState.user : null;
-      if (user == null) throw Exception('Session not found after register');
-      context.go(homePathFor(user));
+      context.go(homePathFor(session.user));
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _errorMessage = e.message);

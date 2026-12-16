@@ -119,6 +119,41 @@ flutter pub run build_runner build --delete-conflicting-outputs  # Success
 
 ---
 
+## 2026-12-16 — P0: Profil Toko, route toko & persiapan akun pengusaha
+
+| Phase | Task | Description | Status |
+|-------|------|-------------|--------|
+| 7 | StoreProfileScreen | `/vendor/store-profile` — edit info toko, alamat + koordinat, kontak/jam, rekening, kebijakan (denda, DP%), opsi pengambilan (ambil di toko wajib). Validasi `validation_utils`, simpan ke Hive | ✅ Done |
+| 7 | Route typo | Router `/vendor/profile` → `/vendor/store-profile` (sesuai tombol di dashboard). File yatim `vendor/store_profile/vendor_store_profile_screen.dart` dihapus | ✅ Done |
+| 1 | Satu sumber toko | `VendorService.findByUserId` (Hive dulu, lalu `vendor_mock`) + `currentVendorProvider`; dipakai auth, dashboard, profil, Profil Toko | ✅ Done |
+| 1 | Fix Hive vendor | `saveVendor` dulu selalu gagal (`rekening` objek BankAccount tanpa adapter) & baca ulang crash (Map bersarang dynamic). `generateVendorId` dulu bentrok dengan `vnd_001` mock | ✅ Done |
+| 1 | Fix guard daftar toko | `/auth/vendor-register` dulu tidak bisa dibuka user yang sudah login (dilempar ke home). Sekarang: penyewa login → boleh; belum login → login | ✅ Done |
+| 1 | Fix logout tak sengaja | `ref.invalidate(authStateProvider)` di pull-to-refresh dashboard & setelah daftar toko me-reset sesi → user terlempar ke login. Diganti refresh provider toko / `refreshProfile()` | ✅ Done |
+| 1 | Fix Register | Setelah `POST /register` sukses, layar Daftar selalu error "Session not found" (state login tidak diisi). Sekarang langsung masuk sesuai role | ✅ Done |
+| 1 | Fix crash Daftar/Login akun baru | "TypeError: Null is not a subtype of Map<String, dynamic>": akun baru → `GET /profile` berisi `"profile": null`, padahal `ProfileData.profile` & `MolaProfile.fullName` wajib. Keduanya dibuat nullable (+ build_runner). `register()` kini login otomatis jika respons /register tidak berisi token. `test/register_test.dart` (3 skenario) | ✅ Done |
+| 2 | Fix crash Beranda (katalog) | "TypeError: JSArray is not a subtype of Map<String, dynamic>" setelah login. Respons asli `GET /products` beda dari dokumentasi: `data` = **list** (bukan `{products, pagination}`), `pagination` di luar `data`, tanpa `category_id` (ada `category{id,name,slug}`), `price`/`weight` berupa teks (`"149000.00"`), URL gambar di `image_url`. Fix: `ApiClient.getPage()` (kembalikan seluruh body), `ProductService.parsePage()`, `MolaProduct` toleran (readValue/fromJson) + build_runner | ✅ Done |
+| 2 | Ambil semua halaman | Server **mengabaikan `per_page`** (selalu 10/halaman): produk 26 = 3 halaman, kategori 14 = 2 halaman. Katalog & `fetchCategories()` kini loop sampai `last_page`. Log debug daftar kategori + jumlah produk | ✅ Done |
+| 2 | Tests | `product_parsing_test.dart` (bentuk asli & bentuk dokumentasi, multi-halaman, pagination) + diuji pada respons asli API yang disimpan → 22 passed | ✅ Done |
+| 2 | Mapping kategori | `RentalCatalog.molaCategories` dulu kosong → Beranda kosong. Diisi (keputusan user, opsi "barang sewa wajar"): 1 Elektronik & 4 Aksesoris → vnd_001, 5 Olahraga → vnd_002, 3 Peralatan Rumah & 6 Dekorasi Rumah → vnd_004. Tidak disewakan: Fashion, kue/minuman, Photocard. Diuji pada data asli: 18 produk tampil (17 tersedia) | ✅ Done |
+| 1 | ID Akun di Profil | Baris "ID Akun" (ID user Mola) untuk mengisi `userId` di `vendor_mock.dart` | ✅ Done |
+| 1 | vendor_mock userId | Masih placeholder — butuh akun Mola asli (lihat PROGRESS.md) | ⏳ Menunggu akun |
+| - | Tests | `store_profile_test.dart` (Hive round-trip, prioritas Hive, ID unik, form + validasi + simpan) & 2 test guard baru, + `register_test.dart` (3 skenario respons register) → 18 passed. `app_flow_test.dart` 5 gagal (sudah gagal sebelumnya: masih pakai fake DummyJSON) | ✅ Done |
+
+---
+
+## 2026-12-17 — Akun toko ditautkan & layout Dashboard Toko di HP
+
+| Phase | Task | Description | Status |
+|-------|------|-------------|--------|
+| 1 | vendor_mock userId | User membuat 4 akun toko & mengisi `userId` (`72`, `73`, `75`, `76`). Login akun Roda Bebas → Dashboard Toko berhasil | ✅ Done |
+| 7 | Fix overflow Menu Cepat | "BOTTOM OVERFLOWED BY 16–36 PIXELS" (di HP 360 dp sampai 151 px): `GridView.count(childAspectRatio: 1.0)` memaksa kotak persegi ±100 dp, isi (ikon + judul 2 baris + keterangan) ±170 dp. Diganti `_EqualHeightGrid` (tinggi baris ikut isi, kartu sebaris sama tinggi); kolom 3 → 2 otomatis jika kotak < 96 dp × skala teks | ✅ Done |
+| 7 | Fix overflow kartu statistik | Label ("Menunggu Konfirmasi") tanpa `Expanded` → meluber ke kanan; grid rasio tetap 1.5. Label kini turun baris, nominal mengecil (`FittedBox`) | ✅ Done |
+| 7 | Fix margin kartu | Tema memberi semua `Card` margin kiri-kanan 16 → kartu grid kehilangan 32 dp (kata terpotong, tidak sejajar). Kartu header/statistik/menu/aktivitas di dashboard: `margin: EdgeInsets.zero` (tema tidak diubah) | ✅ Done |
+| 7 | Fix judul seksi & logo | Judul "Pembayaran Menunggu Verifikasi" + "Lihat Semua" overflow ke kanan → judul bisa turun baris. Logo `AssetImage('assets/logos/*.png')` tidak ada filenya (error "Unable to load asset") → logo hanya dipakai jika URL, selain itu ikon toko | ✅ Done |
+| - | Tests | `vendor_dashboard_layout_test.dart`: HP 360×740 & 412×915, huruf 100% & 130%, tanpa overflow; dicek juga lewat render gambar. Total 26 passed, analyze 65 → 60 isu | ✅ Done |
+
+---
+
 ## 2025-11-23 (Planned)
 
 | Phase | Task | Description | Status |
