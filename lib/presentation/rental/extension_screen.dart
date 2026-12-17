@@ -5,14 +5,14 @@ import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/booking_mock.dart';
+import '../../data/services/booking_hive_service.dart';
 import '../../data/services/vendor_service.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/vendor.dart';
 
 final extensionRentalProvider = FutureProvider.family<Rental?, String>((ref, rentalId) async {
   await Future.delayed(const Duration(milliseconds: 200));
-  return getRentalById(rentalId);
+  return BookingHiveService.getRental(rentalId);
 });
 
 class ExtensionScreen extends ConsumerStatefulWidget {
@@ -275,19 +275,21 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
 
       final currentRental = ref.read(extensionRentalProvider(widget.rentalId)).value;
       if (currentRental != null) {
-        final index = mockRentals.indexWhere((r) => r.id == currentRental!.id);
-        if (index != -1) {
-          final additionalDays = _newEndDate!.difference(DateTime.parse(currentRental.endDate)).inDays;
-          final dailyRate = currentRental.subtotal ~/ currentRental.durationDays ~/ currentRental.qty;
-          final extensionCost = additionalDays * dailyRate * currentRental.qty;
+        final additionalDays = _newEndDate!.difference(DateTime.parse(currentRental.endDate)).inDays;
+        final dailyRate = currentRental.subtotal ~/ currentRental.durationDays ~/ currentRental.qty;
+        final extensionCost = additionalDays * dailyRate * currentRental.qty;
 
-          mockRentals[index] = currentRental.copyWith(
-            endDate: _newEndDate!.toIso8601String(),
-            subtotal: currentRental.subtotal + extensionCost,
-            notes: _notes ?? currentRental.notes,
-            updatedAt: DateTime.now().toIso8601String(),
-          );
-        }
+        // Update rental via Hive
+        final updatedRental = currentRental.copyWith(
+          endDate: _newEndDate!.toIso8601String(),
+          subtotal: currentRental.subtotal + extensionCost,
+          notes: _notes ?? currentRental.notes,
+          updatedAt: DateTime.now().toIso8601String(),
+        );
+        await BookingHiveService.saveRental(updatedRental);
+
+        // Invalidate provider to refresh
+        ref.invalidate(extensionRentalProvider(widget.rentalId));
       }
 
       if (!mounted) return;

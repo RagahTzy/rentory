@@ -149,7 +149,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(child: Text('Toko Terdekat', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600))),
-                TextButton(onPressed: () {}, child: const Text('Lihat Semua')),
+                TextButton(
+                  onPressed: () => context.go('/nearby-vendors'),
+                  child: const Text('Lihat Semua'),
+                ),
               ],
             ),
             const SizedBox(height: 8),

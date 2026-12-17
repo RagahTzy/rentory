@@ -34,6 +34,11 @@ class RentalCatalog {
     ),
     3: RentalCategory(vendorId: 'vnd_004', label: 'Peralatan Rumah'),
     6: RentalCategory(vendorId: 'vnd_004', label: 'Dekorasi Rumah'),
+    99: RentalCategory(
+      vendorId: 'vnd_004',
+      label: 'Mobil',
+      aturanKhusus: 'Wajib menunjukkan SIM A & KTP asli saat pengambilan. BBM ditanggung penyewa.',
+    ),
     // Contoh lama (DummyJSON, tidak dipakai):
     // 1: RentalCategory(vendorId: 'vnd_001', label: 'Smartphone'),
     // 2: RentalCategory(vendorId: 'vnd_001', label: 'Tablet'),

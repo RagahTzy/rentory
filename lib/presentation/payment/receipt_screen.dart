@@ -357,9 +357,14 @@ class ReceiptScreen extends ConsumerWidget {
                       pw.SizedBox(height: 8),
                       pw.Row(
                         children: [
-                          pw.CircleAvatar(
-                            radius: 20,
-                            backgroundColor: PdfColors.blue100,
+                          pw.Container(
+                            width: 40,
+                            height: 40,
+                            decoration: pw.BoxDecoration(
+                              color: PdfColors.blue100,
+                              borderRadius: pw.BorderRadius.circular(20),
+                            ),
+                            alignment: pw.Alignment.center,
                             child: pw.Text(vendor.namaToko.substring(0, 1), style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold, color: PdfColors.blue800)),
                           ),
                           pw.SizedBox(width: 12),

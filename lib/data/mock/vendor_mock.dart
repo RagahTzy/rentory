@@ -17,7 +17,7 @@ import '../../../data/models/vendor.dart';
 final List<Vendor> mockVendors = [
   Vendor(
     id: 'vnd_001',
-    userId: '72', // GANTI dengan ID user Mola API (int sebagai string, mis. '14')
+    userId: '14', // Olivia Wilson dari fake Mola API
     namaToko: 'Sewa Kamera Jaya',
     deskripsi: 'Penyewaan kamera & lens profesional. Melayani prewedding, event, corporate video, live streaming. Berpengalaman 5+ tahun.',
     logo: 'assets/logos/kamera_jaya.png',
@@ -45,7 +45,7 @@ final List<Vendor> mockVendors = [
   ),
   Vendor(
     id: 'vnd_002',
-    userId: '73', // GANTI dengan ID user Mola API (int sebagai string, mis. '15')
+    userId: '15', // Alexander Jones dari fake Mola API
     namaToko: 'Tenda & Outdoor Bandung',
     deskripsi: 'Spesialis sewa peralatan camping & gunung. Tenda, sleeping bag, carrier, kompor, mattress. Ready untuk gunung 3000mdpl+.',
     logo: 'assets/logos/tenda_outdoor.png',
@@ -73,7 +73,7 @@ final List<Vendor> mockVendors = [
   ),
   Vendor(
     id: 'vnd_003',
-    userId: '75', // GANTI dengan ID user Mola API (int sebagai string, mis. '16')
+    userId: '99', // Non-test user (TechRent pending verification)
     namaToko: 'TechRent Bandung',
     deskripsi: 'Sewa elektronik premium: MacBook, drone, proyektor, speaker, VR. Cocok event, presentasi, production. Termasuk setup teknisi.',
     logo: 'assets/logos/techrent.png',
@@ -101,7 +101,7 @@ final List<Vendor> mockVendors = [
   ),
   Vendor(
     id: 'vnd_004',
-    userId: '76', // GANTI dengan ID user Mola API (int sebagai string, mis. '17')
+    userId: '1', // Admin User dari fake Mola API
     namaToko: 'Roda Bebas Rental',
     deskripsi: 'Sewa kendaraan: motor matic, mobil MPV, sepeda gunung. STNK lengkap, asuransi, helmet disediakan. Bisa antar jemput.',
     logo: 'assets/logos/roda_bebas.png',

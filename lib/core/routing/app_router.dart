@@ -6,6 +6,7 @@ import '../../presentation/auth/login_screen.dart';
 import '../../presentation/auth/register_screen.dart';
 import '../../presentation/auth/vendor_register_screen.dart';
 import '../../presentation/auth/forgot_password_screen.dart';
+import '../../presentation/home/nearby_vendors_screen.dart';
 import '../../presentation/home/home_screen.dart';
 import '../../presentation/product/product_detail_screen.dart';
 import '../../presentation/product/product_search_screen.dart';
@@ -125,6 +126,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/home',
         builder: (context, state) => const HomeScreen(),
+      ),
+      GoRoute(
+        path: '/nearby-vendors',
+        builder: (context, state) => const NearbyVendorsScreen(),
       ),
       GoRoute(
         path: '/search',

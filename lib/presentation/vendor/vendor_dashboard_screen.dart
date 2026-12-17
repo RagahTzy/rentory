@@ -11,8 +11,10 @@ import '../../data/models/booking.dart';
 import '../../data/models/payment.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/vendor.dart';
+import '../../data/models/product.dart';
 import '../../data/providers/booking_providers.dart';
 import '../../data/providers/vendor_providers.dart';
+import '../../data/services/product_service.dart';
 import '../shared/rental_widgets.dart';
 import 'booking_actions.dart';
 
@@ -53,7 +55,7 @@ class VendorDashboardScreen extends ConsumerWidget {
         
         final totalRevenue = verifiedPayments.fold<int>(0, (sum, p) => sum + p.amount);
         final pendingRevenue = pendingPayments.fold<int>(0, (sum, p) => sum + p.amount);
-        
+
         return Scaffold(
           appBar: AppBar(
             title: const Text('Dashboard Toko'),
@@ -72,8 +74,6 @@ class VendorDashboardScreen extends ConsumerWidget {
           ),
           body: RefreshIndicator(
             onRefresh: () async {
-              // Jangan invalidate authStateProvider: itu me-reset sesi ke
-              // Initial sehingga guard melempar user ke halaman login.
               ref.invalidate(currentVendorProvider);
               invalidateBookingData(ref);
               await ref.read(currentVendorProvider.future);
@@ -84,11 +84,8 @@ class VendorDashboardScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Store Header Card
                   _StoreHeaderCard(vendor: vendor),
                   const SizedBox(height: 20),
-                  
-                  // Quick Stats Grid
                   _QuickStatsGrid(
                     totalBookings: bookings.length,
                     pendingBookings: pendingBookings.length,
@@ -97,12 +94,8 @@ class VendorDashboardScreen extends ConsumerWidget {
                     pendingRevenue: pendingRevenue,
                   ),
                   const SizedBox(height: 20),
-                  
-                  // Action Cards
                   _ActionCardsGrid(vendor: vendor),
                   const SizedBox(height: 20),
-                  
-                  // Pending Bookings Section
                   if (pendingBookings.isNotEmpty) ...[
                     _SectionHeader(
                       title: 'Booking Menunggu Konfirmasi',
@@ -116,8 +109,6 @@ class VendorDashboardScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 20),
                   ],
-                  
-                  // Active Rentals Section
                   if (activeRentals.isNotEmpty) ...[
                     _SectionHeader(
                       title: 'Sewa Aktif',
@@ -131,8 +122,6 @@ class VendorDashboardScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 20),
                   ],
-                  
-                  // Pending Payments Section
                   if (pendingPayments.isNotEmpty) ...[
                     _SectionHeader(
                       title: 'Pembayaran Menunggu Verifikasi',
@@ -145,8 +134,6 @@ class VendorDashboardScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 20),
                   ],
-                  
-                  // Recent Activity
                   if (bookings.isNotEmpty || activeRentals.isNotEmpty) ...[
                     _SectionHeader(
                       title: 'Aktivitas Terbaru',
@@ -179,15 +166,12 @@ class _StoreHeaderCard extends StatelessWidget {
     final isActive = vendor.statusVerifikasi == AppConstants.statusAktif;
     
     return Card(
-      margin: EdgeInsets.zero, // margin tema (16 kiri-kanan) bikin kartu sempit & tidak sejajar
+      margin: EdgeInsets.zero,
       elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Row(
           children: [
-            // Logo hanya dipakai jika berupa URL. Path 'assets/logos/*.png' di
-            // vendor_mock tidak ada filenya (folder assets/ sudah dihapus) →
-            // dulu lingkaran kosong + error "Unable to load asset".
             CircleAvatar(
               radius: 36,
               backgroundColor: theme.colorScheme.primaryContainer,
@@ -274,8 +258,6 @@ class _QuickStatsGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    // Lebar diukur DI LUAR grid (IntrinsicHeight tidak bisa mengukur
-    // LayoutBuilder), lalu dioper ke kartu: lebar isi = setengah - jarak - padding.
     return LayoutBuilder(builder: (context, constraints) {
       final contentWidth = (constraints.maxWidth - 12) / 2 - 32;
       return _EqualHeightGrid(
@@ -317,7 +299,6 @@ class _StatCard extends StatelessWidget {
   final String label;
   final String value;
   final Color color;
-  /// Lebar isi kartu (tanpa padding); null = ikon selalu di samping label.
   final double? contentWidth;
 
   const _StatCard({
@@ -336,7 +317,7 @@ class _StatCard extends StatelessWidget {
     final theme = Theme.of(context);
     
     return Card(
-      margin: EdgeInsets.zero, // margin tema (16 kiri-kanan) bikin kartu sempit & tidak sejajar
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -349,9 +330,6 @@ class _StatCard extends StatelessWidget {
                 backgroundColor: color.withValues(alpha: 0.1),
                 child: Icon(icon, size: 18, color: color),
               );
-              // Ikon di samping label memakan 40 dp. Jika ada kata yang tidak
-              // muat di sisa lebar ("Pendapatan" di HP 360 dp + huruf 130%),
-              // ikon pindah ke atas label supaya kata tidak terpotong per huruf.
               final scaler = MediaQuery.textScalerOf(context);
               final longestWord = label.split(' ').map((w) {
                 final tp = TextPainter(text: TextSpan(text: w, style: labelStyle), textScaler: scaler, textDirection: TextDirection.ltr)..layout();
@@ -367,8 +345,6 @@ class _StatCard extends StatelessWidget {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Expanded: label panjang ("Menunggu Konfirmasi") turun baris,
-                  // bukan mendorong ikon keluar kartu (dulu overflow ke kanan).
                   Expanded(child: text),
                   const SizedBox(width: 8),
                   avatar,
@@ -376,8 +352,7 @@ class _StatCard extends StatelessWidget {
               );
             }),
             const SizedBox(height: 16),
-            const Spacer(), // angka rata bawah di kartu yang sebaris
-            // Nominal besar ("Rp 1.250.000") mengecil agar muat, tidak terpotong.
+            const Spacer(),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
@@ -451,8 +426,6 @@ class _ActionCardsGrid extends StatelessWidget {
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
-            // 3 kolom, kecuali kotak jadi lebih sempit dari ±96 dp × skala teks
-            // (HP kecil / huruf diperbesar) → 2 kolom agar kata tidak terpotong.
             const spacing = 12.0;
             final minCell = MediaQuery.textScalerOf(context).scale(96);
             final fit = ((constraints.maxWidth + spacing) / (minCell + spacing)).floor();
@@ -463,42 +436,6 @@ class _ActionCardsGrid extends StatelessWidget {
             );
           },
         ),
-      ],
-    );
-  }
-}
-
-/// Grid N kolom yang tinggi barisnya MENGIKUTI ISI, bukan rasio tetap.
-///
-/// Dulu memakai `GridView.count(childAspectRatio: ...)`: tinggi kotak dipaksa
-/// dari lebarnya, jadi di HP (kotak ±100 dp) judul 2 baris + keterangan
-/// tidak muat → "BOTTOM OVERFLOWED". Di sini tiap baris setinggi kartu
-/// tertingginya (IntrinsicHeight), dan kartu sebaris tetap sama tinggi.
-class _EqualHeightGrid extends StatelessWidget {
-  final int columns;
-  final double spacing;
-  final List<Widget> children;
-
-  const _EqualHeightGrid({required this.columns, required this.spacing, required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        for (var start = 0; start < children.length; start += columns) ...[
-          if (start > 0) SizedBox(height: spacing),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = start; i < start + columns; i++) ...[
-                  if (i > start) SizedBox(width: spacing),
-                  Expanded(child: i < children.length ? children[i] : const SizedBox.shrink()),
-                ],
-              ],
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -531,13 +468,12 @@ class _ActionCard extends StatelessWidget {
     final theme = Theme.of(context);
     
     return Card(
-      margin: EdgeInsets.zero, // margin tema (16 kiri-kanan) bikin kartu sempit & tidak sejajar
+      margin: EdgeInsets.zero,
       color: enabled ? theme.colorScheme.surface : theme.colorScheme.surfaceContainerHighest,
       child: InkWell(
         onTap: enabled ? action.onTap : null,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          // Padding samping lebih kecil: kotak 3 kolom di HP hanya ±100 dp.
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -572,6 +508,36 @@ class _ActionCard extends StatelessWidget {
   }
 }
 
+class _EqualHeightGrid extends StatelessWidget {
+  final int columns;
+  final double spacing;
+  final List<Widget> children;
+
+  const _EqualHeightGrid({required this.columns, required this.spacing, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var start = 0; start < children.length; start += columns) ...[
+          if (start > 0) SizedBox(height: spacing),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = start; i < start + columns; i++) ...[
+                  if (i > start) SizedBox(width: spacing),
+                  Expanded(child: i < children.length ? children[i] : const SizedBox.shrink()),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _SectionHeader extends StatelessWidget {
   final String title;
   final int? count;
@@ -588,9 +554,6 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     
-    // Wrap: kalau judul + "Lihat Semua" tidak muat sebaris (HP kecil, huruf
-    // diperbesar), tombol turun ke baris bawah. Dulu judul dijepit sampai
-    // ±50 dp dan terpotong per huruf ("Booki|ng").
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -633,8 +596,6 @@ class _PendingBookingsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    
     return Column(
       children: bookings.map((booking) => _PendingBookingCard(booking: booking, vendor: vendor)).toList(),
     );
@@ -646,6 +607,15 @@ class _PendingBookingCard extends ConsumerWidget {
   final Vendor vendor;
   
   const _PendingBookingCard({required this.booking, required this.vendor});
+
+  Future<Product?> _getProduct(WidgetRef ref, String productId) async {
+    final catalog = await ref.read(catalogProvider.future);
+    try {
+      return catalog.byId(productId);
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -690,7 +660,52 @@ class _PendingBookingCard extends ConsumerWidget {
               children: [
                 Icon(AppIcons.package, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
                 const SizedBox(width: 8),
-                Expanded(child: Text('Produk ID: ${booking.productId} x${booking.qty}', style: theme.textTheme.bodyMedium)),
+                Expanded(
+                  child: FutureBuilder<Product?>(
+                    future: _getProduct(ref, booking.productId),
+                    builder: (context, snapshot) {
+                      if (snapshot.hasData && snapshot.data != null) {
+                        final product = snapshot.data!;
+                        return Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: product.foto.isNotEmpty
+                                  ? Image.network(
+                                      product.foto.first,
+                                      width: 32,
+                                      height: 32,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Container(
+                                        width: 32,
+                                        height: 32,
+                                        color: theme.colorScheme.surfaceContainerHighest,
+                                        child: Icon(AppIcons.package, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
+                                      ),
+                                    )
+                                  : Container(
+                                      width: 32,
+                                      height: 32,
+                                      color: theme.colorScheme.surfaceContainerHighest,
+                                      child: Icon(AppIcons.package, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
+                                    ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${product.nama} x${booking.qty}',
+                                style: theme.textTheme.bodyMedium,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                      return Text('Produk ID: ${booking.productId} x${booking.qty}', style: theme.textTheme.bodyMedium);
+                    },
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 4),
@@ -758,6 +773,15 @@ class _PendingBookingCard extends ConsumerWidget {
 
   Future<void> _rejectBooking(BuildContext context, WidgetRef ref) =>
       rejectBookingFlow(context, ref, booking);
+
+  Future<Product?> _getProductForBooking(WidgetRef ref, String productId) async {
+    final catalog = await ref.read(catalogProvider.future);
+    try {
+      return catalog.byId(productId);
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 class _ActiveRentalsList extends StatelessWidget {
@@ -774,14 +798,23 @@ class _ActiveRentalsList extends StatelessWidget {
   }
 }
 
-class _ActiveRentalCard extends StatelessWidget {
+class _ActiveRentalCard extends ConsumerWidget {
   final Rental rental;
   final Vendor vendor;
   
   const _ActiveRentalCard({required this.rental, required this.vendor});
 
+  Future<Product?> _getProductForRental(WidgetRef ref, String productId) async {
+    final catalog = await ref.read(catalogProvider.future);
+    try {
+      return catalog.byId(productId);
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final startDate = DateTime.parse(rental.startDate);
     final endDate = DateTime.parse(rental.endDate);
@@ -821,6 +854,59 @@ class _ActiveRentalCard extends StatelessWidget {
                 Expanded(child: Text('${formatDate(startDate)} - ${formatDate(endDate)}', style: theme.textTheme.bodyMedium)),
               ],
             ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Icon(AppIcons.package, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FutureBuilder<Product?>(
+                    future: _getProductForRental(ref, rental.productId),
+                    builder: (context, snapshot) {
+                      if (snapshot.hasData && snapshot.data != null) {
+                        final product = snapshot.data!;
+                        return Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: product.foto.isNotEmpty
+                                  ? Image.network(
+                                      product.foto.first,
+                                      width: 32,
+                                      height: 32,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Container(
+                                        width: 32,
+                                        height: 32,
+                                        color: theme.colorScheme.surfaceContainerHighest,
+                                        child: Icon(AppIcons.package, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
+                                      ),
+                                    )
+                                  : Container(
+                                      width: 32,
+                                      height: 32,
+                                      color: theme.colorScheme.surfaceContainerHighest,
+                                      child: Icon(AppIcons.package, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
+                                    ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${product.nama} x${rental.qty}',
+                                style: theme.textTheme.bodyMedium,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                      return Text('Produk ID: ${rental.productId} x${rental.qty}', style: theme.textTheme.bodyMedium);
+                    },
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -832,8 +918,6 @@ class _ActiveRentalCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                // Dulu kedua tombol tidak melakukan apa pun. Aksi utama ikut
-                // tahap sewa: belum diserahkan → Serah Terima, sudah → Pengembalian.
                 Expanded(
                   child: rentalStage(rental) == RentalStage.menungguSerahTerima
                       ? FilledButton.icon(
@@ -956,7 +1040,6 @@ class _PendingPaymentCard extends ConsumerWidget {
   }
   
   Future<void> _verifyPayment(BuildContext context, WidgetRef ref) async {
-    // TODO: Implement verify payment
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Pembayaran ${payment.id} diverifikasi')),
@@ -965,7 +1048,6 @@ class _PendingPaymentCard extends ConsumerWidget {
   }
   
   Future<void> _rejectPayment(BuildContext context, WidgetRef ref) async {
-    // TODO: Implement reject payment
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Pembayaran ${payment.id} ditolak')),
@@ -985,7 +1067,7 @@ class _RecentActivityList extends StatelessWidget {
     final theme = Theme.of(context);
     
     return Card(
-      margin: EdgeInsets.zero, // margin tema (16 kiri-kanan) bikin kartu sempit & tidak sejajar
+      margin: EdgeInsets.zero,
       child: Column(
         children: [
           ...bookings.take(3).map((b) => ListTile(
@@ -997,22 +1079,16 @@ class _RecentActivityList extends StatelessWidget {
             title: Text('Booking ${b.id}'),
             subtitle: Text('${_getStatusLabel(b.status)} • ${formatDateTime(DateTime.parse(b.createdAt))}'),
             trailing: Text(formatCurrency(b.depositAmount), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-            onTap: () {
-              // Navigate to booking detail
-            },
           )),
-          ...rentals.take(2).map((r) => ListTile(
+          ...rentals.take(3).map((r) => ListTile(
             leading: CircleAvatar(
               radius: 20,
               backgroundColor: Colors.green.withValues(alpha: 0.1),
               child: Icon(AppIcons.package, size: 20, color: Colors.green),
             ),
             title: Text('Sewa ${r.id}'),
-            subtitle: Text('Aktif • ${formatDateTime(DateTime.parse(r.startDate))}'),
-            trailing: Text(formatCurrency(r.totalPaid), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: Colors.green)),
-            onTap: () {
-              // Navigate to rental detail
-            },
+            subtitle: Text('Aktif • ${formatDateTime(DateTime.parse(r.createdAt))}'),
+            trailing: Text(formatCurrency(r.totalAmount), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
           )),
         ],
       ),
@@ -1021,46 +1097,41 @@ class _RecentActivityList extends StatelessWidget {
   
   Color _getStatusColor(String status) {
     switch (status) {
-      case AppConstants.bookingMenunggu:
-        return Colors.orange;
-      case AppConstants.bookingDikonfirmasi:
-        return Colors.blue;
-      case AppConstants.bookingDibatalkan:
-        return Colors.red;
-      case AppConstants.bookingSelesai:
-        return Colors.green;
-      default:
-        return Colors.grey;
+      case 'menunggu': return Colors.orange;
+      case 'dikonfirmasi': return Colors.blue;
+      case 'ditolak': return Colors.red;
+      case 'dibatalkan': return Colors.grey;
+      default: return Colors.grey;
     }
   }
   
   IconData _getStatusIcon(String status) {
     switch (status) {
-      case AppConstants.bookingMenunggu:
-        return AppIcons.clock;
-      case AppConstants.bookingDikonfirmasi:
-        return AppIcons.checkCircle;
-      case AppConstants.bookingDibatalkan:
-        return AppIcons.x;
-      case AppConstants.bookingSelesai:
-        return AppIcons.checkCircle;
-      default:
-        return AppIcons.info;
+      case 'menunggu': return AppIcons.clock;
+      case 'dikonfirmasi': return AppIcons.checkCircle;
+      case 'ditolak': return AppIcons.xCircle;
+      case 'dibatalkan': return AppIcons.x;
+      default: return AppIcons.package;
     }
   }
   
   String _getStatusLabel(String status) {
     switch (status) {
-      case AppConstants.bookingMenunggu:
-        return 'Menunggu Konfirmasi';
-      case AppConstants.bookingDikonfirmasi:
-        return 'Dikonfirmasi';
-      case AppConstants.bookingDibatalkan:
-        return 'Dibatalkan';
-      case AppConstants.bookingSelesai:
-        return 'Selesai';
-      default:
-        return status;
+      case 'menunggu': return 'Menunggu';
+      case 'dikonfirmasi': return 'Dikonfirmasi';
+      case 'ditolak': return 'Ditolak';
+      case 'dibatalkan': return 'Dibatalkan';
+      default: return status;
     }
+  }
+}
+
+class ButtonLabel extends StatelessWidget {
+  final String text;
+  const ButtonLabel(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(text, style: const TextStyle(fontWeight: FontWeight.w600));
   }
 }

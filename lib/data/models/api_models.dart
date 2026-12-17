@@ -27,7 +27,7 @@ Object? _readImageUrl(Map<dynamic, dynamic> json, String key) => json['image_url
 /// AUTH MODELS
 /// ===========================================================================
 
-/// Data dari response login: {user, token, token_type}
+/// Data dari response login: {success, message, data: {user, token, token_type}}
 @freezed
 abstract class LoginData with _$LoginData {
   @JsonSerializable(fieldRename: FieldRename.snake)
@@ -37,7 +37,15 @@ abstract class LoginData with _$LoginData {
     @Default('Bearer') String tokenType,
   }) = _LoginData;
 
-  factory LoginData.fromJson(Map<String, dynamic> json) => _$LoginDataFromJson(json);
+  factory LoginData.fromJson(Map<String, dynamic> json) {
+    // Handle nested response: {success, message, data: {user, token, token_type}}
+    final data = json['data'] as Map<String, dynamic>?;
+    if (data != null) {
+      return _$LoginDataFromJson(data);
+    }
+    // Fallback: direct structure
+    return _$LoginDataFromJson(json);
+  }
 }
 
 /// User dari endpoint login / profile
