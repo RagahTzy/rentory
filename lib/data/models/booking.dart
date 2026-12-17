@@ -1,30 +1,32 @@
 // lib/data/models/booking.dart
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 part 'booking.freezed.dart';
 part 'booking.g.dart';
 
+@HiveType(typeId: 2)
 @freezed
 abstract class Booking with _$Booking {
   const factory Booking({
-    required String id,
-    required String userId,
-    required String vendorId,
-    required String productId,
-    required int qty,
-    required String startDate, // ISO8601
-    required String endDate,   // ISO8601
-    required String status,    // 'menunggu' | 'dikonfirmasi' | 'ditolak' | 'dibatalkan'
-    required String pickupOption, // 'ambil_di_toko' | 'diantar'
-    String? deliveryAddress,
-    required int deliveryFee,
-    required int subtotal,
-    required int depositPercent,
-    required int depositAmount,
-    required int totalPaid,
-    String? notes,
-    required String createdAt,
-    required String updatedAt,
+    @HiveField(0) required String id,
+    @HiveField(1) required String userId,
+    @HiveField(2) required String vendorId,
+    @HiveField(3) required String productId,
+    @HiveField(4) required int qty,
+    @HiveField(5) required String startDate, // ISO8601
+    @HiveField(6) required String endDate,   // ISO8601
+    @HiveField(7) required String status,    // 'menunggu' | 'dikonfirmasi' | 'ditolak' | 'dibatalkan'
+    @HiveField(8) required String pickupOption, // 'ambil_di_toko' | 'diantar'
+    @HiveField(9) String? deliveryAddress,
+    @HiveField(10) required int deliveryFee,
+    @HiveField(11) required int subtotal,
+    @HiveField(12) required int depositPercent,
+    @HiveField(13) required int depositAmount,
+    @HiveField(14) required int totalPaid,
+    @HiveField(15) String? notes,
+    @HiveField(16) required String createdAt,
+    @HiveField(17) required String updatedAt,
   }) = _Booking;
 
   factory Booking.fromJson(Map<String, dynamic> json) => _$BookingFromJson(json);

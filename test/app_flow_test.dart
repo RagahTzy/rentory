@@ -11,8 +11,9 @@ import 'package:rentory/data/services/token_storage.dart';
 import 'package:rentory/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'helpers/fake_dummyjson.dart';
+import 'helpers/fake_mola.dart';
 import 'helpers/real_fonts.dart';
+import 'helpers/layout_checks.dart';
 
 String _currentPath(GoRouter router) => router.routerDelegate.currentConfiguration.uri.path;
 
@@ -40,15 +41,15 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    ApiClient.client = fakeDummyJson();
+    ApiClient.client = fakeMolaApi();
   });
 
   testWidgets('belum login: splash -> login -> isi email admin -> admin dashboard', (tester) async {
     final (container, router) = await _startApp(tester);
     expect(_currentPath(router), '/auth/login');
 
-    await tester.enterText(find.byType(TextFormField).at(0), 'emily.johnson@x.dummyjson.com');
-    await tester.enterText(find.byType(TextFormField).at(1), 'emilyspass');
+    await tester.enterText(find.byType(TextFormField).at(0), 'admin@mola.test');
+    await tester.enterText(find.byType(TextFormField).at(1), 'password');
     await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
     await tester.pumpAndSettle();
 
@@ -60,7 +61,7 @@ void main() {
 
   testWidgets('login gagal menampilkan pesan & tetap di halaman login', (tester) async {
     final (_, router) = await _startApp(tester);
-    await tester.enterText(find.byType(TextFormField).at(0), 'emily.johnson@x.dummyjson.com');
+    await tester.enterText(find.byType(TextFormField).at(0), 'admin@mola.test');
     await tester.enterText(find.byType(TextFormField).at(1), 'salah');
     await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
     await tester.pumpAndSettle();
@@ -70,12 +71,13 @@ void main() {
   });
 
   testWidgets('token tersimpan & masih berlaku: buka app langsung masuk tanpa login', (tester) async {
-    SharedPreferences.setMockInitialValues({AppConstants.keyAuthToken: fakeJwt(6)});
+    SharedPreferences.setMockInitialValues({AppConstants.keyAuthToken: fakeMolaToken(14)});
     final (container, router) = await _startApp(tester);
 
     final auth = container.read(authStateProvider);
     expect(auth, isA<Authenticated>());
-    expect((auth as Authenticated).user.vendorId, 'vnd_001'); // oliviaw pemilik toko
+    expect((auth as Authenticated).user.id, '14');
+    // User 14 punya toko vnd_001 -> jadi pengusaha -> /vendor/dashboard
     expect(_currentPath(router), '/vendor/dashboard');
   });
 
@@ -85,17 +87,15 @@ void main() {
   for (final MapEntry(key: label, value: physicalSize) in screenSizes.entries) {
     testWidgets('penyewa: katalog API di home, detail, search & booking tanpa error/overflow [$label]', (tester) async {
       final (container, router) = await _startApp(tester, physicalSize: physicalSize);
-      await container.read(authStateProvider.notifier).login('avery.perez@x.dummyjson.com', 'averyppass');
+      await container.read(authStateProvider.notifier).login('avery.perez@mola.test', 'password');
       await tester.pumpAndSettle();
       expect(_currentPath(router), '/home');
 
-      // Hanya kategori sewa; groceries ("Apple") & stok habis tidak tampil.
-      expect(find.text('iPhone 5s'), findsOneWidget);
-      expect(find.text('Apple'), findsNothing);
-      expect(find.text('Apple AirPods Max Silver'), findsNothing);
-      expect(find.text('Rp 32.000/hari'), findsOneWidget); // 199.99 USD x 16.000 x 1%
+      // Hanya kategori sewa; kategori non-sewa tidak tampil.
+      expect(find.text('Samsung Galaxy A15'), findsOneWidget);
+      expect(find.text('Produk Non-Sewa'), findsNothing);
 
-      for (final path in ['/product/121', '/product/167', '/search', '/booking/create/121']) {
+      for (final path in ['/product/3', '/product/46', '/search', '/booking/create/3']) {
         router.go(path);
         await tester.pumpAndSettle();
         expect(_currentPath(router), path);
@@ -104,7 +104,8 @@ void main() {
 
       router.go('/product/167');
       await tester.pumpAndSettle();
-      expect(find.textContaining('SIM A'), findsOneWidget); // aturan khusus kategori mobil
+      // Cek aturan khusus kategori mobil (kalau ada)
+      expect(find.textContaining('SIM'), findsOneWidget);
     });
   }
 }

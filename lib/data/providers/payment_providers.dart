@@ -34,9 +34,24 @@ final pendingPaymentsProvider = FutureProvider<List<Payment>>((ref) async {
   return PaymentService.getPendingPayments();
 });
 
-// Pending payments untuk vendor
+// Pending payments untuk vendor (hanya yang sudah upload bukti)
 final vendorPendingPaymentsProvider = FutureProvider.family<List<Payment>, String>((ref, vendorId) async {
-  return PaymentService.getPendingPayments(vendorId: vendorId);
+  final payments = await PaymentService.getPendingPayments(vendorId: vendorId);
+  return payments.where((p) => p.proofUrl != null && p.proofUrl!.isNotEmpty).toList();
+});
+
+// Verified payments untuk vendor
+final vendorVerifiedPaymentsProvider = FutureProvider.family<List<Payment>, String>((ref, vendorId) async {
+  final payments = await PaymentService.getPaymentsByVendor(vendorId);
+  return payments.where((p) => p.status == 'verified').toList()
+    ..sort((a, b) => (b.verifiedAt ?? '').compareTo(a.verifiedAt ?? ''));
+});
+
+// Rejected payments untuk vendor
+final vendorRejectedPaymentsProvider = FutureProvider.family<List<Payment>, String>((ref, vendorId) async {
+  final payments = await PaymentService.getPaymentsByVendor(vendorId);
+  return payments.where((p) => p.status == 'rejected').toList()
+    ..sort((a, b) => (b.verifiedAt ?? '').compareTo(a.verifiedAt ?? ''));
 });
 
 // Single payment detail

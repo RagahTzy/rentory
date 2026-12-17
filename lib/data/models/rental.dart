@@ -1,36 +1,38 @@
 // lib/data/models/rental.dart
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 part 'rental.freezed.dart';
 part 'rental.g.dart';
 
+@HiveType(typeId: 3)
 @freezed
 abstract class Rental with _$Rental {
   const factory Rental({
-    required String id,
-    required String bookingId,
-    required String userId,
-    required String vendorId,
-    required String productId,
-    required int qty,
-    required String startDate,      // ISO8601
-    required String endDate,        // ISO8601
-    String? actualStartDate,        // ISO8601 (when handover happened)
-    String? actualEndDate,          // ISO8601 (when returned)
-    required String status,         // 'aktif' | 'selesai' | 'dibatalkan' | 'sengketa'
-    required String pickupOption,   // 'ambil_di_toko' | 'diantar'
-    String? deliveryAddress,
-    required int deliveryFee,
-    required int subtotal,
-    required int depositAmount,
-    required int totalPaid,
-    @Default(0) int lateFee,
-    @Default(0) int damageFee,
-    String? notes,
-    String? handoverPhotoUrl,
-    String? returnPhotoUrl,
-    required String createdAt,
-    required String updatedAt,
+    @HiveField(0) required String id,
+    @HiveField(1) required String bookingId,
+    @HiveField(2) required String userId,
+    @HiveField(3) required String vendorId,
+    @HiveField(4) required String productId,
+    @HiveField(5) required int qty,
+    @HiveField(6) required String startDate,      // ISO8601
+    @HiveField(7) required String endDate,        // ISO8601
+    @HiveField(8) String? actualStartDate,        // ISO8601 (when handover happened)
+    @HiveField(9) String? actualEndDate,          // ISO8601 (when returned)
+    @HiveField(10) required String status,         // 'aktif' | 'selesai' | 'dibatalkan' | 'sengketa'
+    @HiveField(11) required String pickupOption,   // 'ambil_di_toko' | 'diantar'
+    @HiveField(12) String? deliveryAddress,
+    @HiveField(13) required int deliveryFee,
+    @HiveField(14) required int subtotal,
+    @HiveField(15) required int depositAmount,
+    @HiveField(16) required int totalPaid,
+    @HiveField(17) @Default(0) int lateFee,
+    @HiveField(18) @Default(0) int damageFee,
+    @HiveField(19) String? notes,
+    @HiveField(20) String? handoverPhotoUrl,
+    @HiveField(21) String? returnPhotoUrl,
+    @HiveField(22) required String createdAt,
+    @HiveField(23) required String updatedAt,
   }) = _Rental;
 
   factory Rental.fromJson(Map<String, dynamic> json) => _$RentalFromJson(json);

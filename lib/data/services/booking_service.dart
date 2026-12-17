@@ -1,16 +1,14 @@
 // lib/data/services/booking_service.dart
 //
-// Satu pintu untuk data booking & sewa (masih mock in-memory di
-// booking_mock.dart — hilang saat app di-restart).
-//
+// Satu pintu untuk data booking & sewa (Hive local storage).
 // Isolasi data (Key Design Decision #7): query & aksi pengusaha SELALU
 // difilter `vendorId`, dan aksi pada booking milik toko lain ditolak di sini,
 // bukan di UI.
 
 import '../../core/constants/app_constants.dart';
-import '../mock/booking_mock.dart' as mock;
 import '../models/booking.dart';
 import '../models/rental.dart';
+import 'booking_hive_service.dart';
 
 class BookingException implements Exception {
   final String message;
@@ -26,27 +24,31 @@ class BookingService {
 
   /// Booking milik penyewa, terbaru dulu.
   static List<Booking> bookingsByUser(String userId) =>
-      _newestFirst(mock.mockBookings.where((b) => b.userId == userId));
+      BookingHiveService.getBookingsByUser(userId);
 
   /// Booking masuk ke toko, terbaru dulu.
   static List<Booking> bookingsByVendor(String vendorId) =>
-      _newestFirst(mock.mockBookings.where((b) => b.vendorId == vendorId));
+      BookingHiveService.getBookingsByVendor(vendorId);
+
+  /// Semua booking (admin).
+  static List<Booking> allBookings() =>
+      BookingHiveService.getAllBookings();
 
   /// Sewa milik penyewa, terbaru dulu.
   static List<Rental> rentalsByUser(String userId) =>
-      _newestFirst(mock.mockRentals.where((r) => r.userId == userId));
+      BookingHiveService.getRentalsByUser(userId);
 
   /// Sewa di toko, terbaru dulu.
   static List<Rental> rentalsByVendor(String vendorId) =>
-      _newestFirst(mock.mockRentals.where((r) => r.vendorId == vendorId));
+      BookingHiveService.getRentalsByVendor(vendorId);
+
+  /// Semua sewa (admin).
+  static List<Rental> allRentals() =>
+      BookingHiveService.getAllRentals();
 
   /// Sewa yang dibuat dari booking ini (null jika belum dikonfirmasi).
-  static Rental? rentalForBooking(String bookingId) {
-    for (final r in mock.mockRentals) {
-      if (r.bookingId == bookingId) return r;
-    }
-    return null;
-  }
+  static Rental? rentalForBooking(String bookingId) =>
+      BookingHiveService.getRentalByBookingId(bookingId);
 
   // ===========================================================================
   // Aksi
@@ -55,7 +57,7 @@ class BookingService {
   /// Penyewa mengajukan booking baru (status menunggu).
   static Future<Booking> create(Booking booking) async {
     await _latency();
-    mock.mockBookings.add(booking);
+    await BookingHiveService.saveBooking(booking);
     return booking;
   }
 
@@ -81,10 +83,11 @@ class BookingService {
     }
 
     final now = DateTime.now().toIso8601String();
-    _replaceBooking(booking.copyWith(status: AppConstants.bookingDikonfirmasi, updatedAt: now));
+    final updatedBooking = booking.copyWith(status: AppConstants.bookingDikonfirmasi, updatedAt: now);
+    await BookingHiveService.saveBooking(updatedBooking);
 
     final rental = Rental(
-      id: mock.generateRentalId(),
+      id: 'rtl_${DateTime.now().millisecondsSinceEpoch}',
       bookingId: booking.id,
       userId: booking.userId,
       vendorId: booking.vendorId,
@@ -102,7 +105,7 @@ class BookingService {
       createdAt: now,
       updatedAt: now,
     );
-    mock.mockRentals.add(rental);
+    await BookingHiveService.saveRental(rental);
     return rental;
   }
 
@@ -121,7 +124,27 @@ class BookingService {
       notes: 'Ditolak: $alasan',
       updatedAt: DateTime.now().toIso8601String(),
     );
-    _replaceBooking(updated);
+    await BookingHiveService.saveBooking(updated);
+    return updated;
+  }
+
+  /// Penyewa membatalkan booking (hanya kalau status menunggu atau dikonfirmasi).
+  static Future<Booking> cancel({required String bookingId, required String userId}) async {
+    await _latency();
+    final booking = BookingHiveService.getBooking(bookingId);
+    if (booking == null) throw const BookingException('Booking tidak ditemukan');
+    if (booking.userId != userId) {
+      throw const BookingException('Booking ini bukan milik Anda');
+    }
+    if (!booking.canCancel) {
+      throw const BookingException('Booking tidak bisa dibatalkan pada status ini');
+    }
+
+    final updated = booking.copyWith(
+      status: AppConstants.bookingDibatalkan,
+      updatedAt: DateTime.now().toIso8601String(),
+    );
+    await BookingHiveService.saveBooking(updated);
     return updated;
   }
 
@@ -130,7 +153,7 @@ class BookingService {
   // ===========================================================================
 
   static Booking _ownedBooking(String bookingId, String vendorId) {
-    final booking = mock.getBookingById(bookingId);
+    final booking = BookingHiveService.getBooking(bookingId);
     if (booking == null) throw const BookingException('Booking tidak ditemukan');
     if (booking.vendorId != vendorId) {
       throw const BookingException('Booking ini bukan milik toko Anda');
@@ -142,7 +165,7 @@ class BookingService {
     final start = DateTime.parse(booking.startDate);
     final end = DateTime.parse(booking.endDate);
     var total = 0;
-    for (final b in mock.mockBookings) {
+    for (final b in BookingHiveService.getBookingsByProduct(booking.productId)) {
       if (b.id == booking.id || b.productId != booking.productId) continue;
       if (b.status != AppConstants.bookingDikonfirmasi) continue;
       final bStart = DateTime.parse(b.startDate);
@@ -153,17 +176,19 @@ class BookingService {
     return total;
   }
 
-  static void _replaceBooking(Booking updated) {
-    final i = mock.mockBookings.indexWhere((b) => b.id == updated.id);
-    if (i >= 0) mock.mockBookings[i] = updated;
-  }
-
-  static List<T> _newestFirst<T>(Iterable<T> items) {
-    final list = items.toList();
-    String created(T x) => x is Booking ? x.createdAt : (x as Rental).createdAt;
-    list.sort((a, b) => created(b).compareTo(created(a)));
-    return list;
-  }
-
   static Future<void> _latency() => Future<void>.delayed(const Duration(milliseconds: 300));
+
+  // ===========================================================================
+  // Migration helper (dipanggil sekali di first run)
+  // ===========================================================================
+
+  static Future<void> migrateFromMock({
+    required List<Booking> mockBookings,
+    required List<Rental> mockRentals,
+  }) async {
+    await BookingHiveService.migrateFromMock(
+      mockBookings: mockBookings,
+      mockRentals: mockRentals,
+    );
+  }
 }
