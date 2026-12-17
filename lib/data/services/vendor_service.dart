@@ -9,6 +9,7 @@ import 'dart:math';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../mock/vendor_mock.dart' as mock;
 import '../models/vendor.dart';
+import 'app_notify.dart';
 
 class VendorService {
   /// Toko milik user (Mola user ID). Satu pintu untuk semua layar.
@@ -112,6 +113,74 @@ class VendorService {
         .toList()
       ..sort((a, b) => _haversine(userLat, userLng, a.latitude, a.longitude)
           .compareTo(_haversine(userLat, userLng, b.latitude, b.longitude)));
+  }
+
+  /// Versi sinkron untuk layar (box sudah dibuka di main.dart): vendor_mock
+  /// ditimpa salinan Hive + toko baru. Satu sumber untuk semua layar, supaya
+  /// perubahan Profil Toko terlihat oleh penyewa.
+  static List<Vendor> allVendorsNow() {
+    final byId = {for (final v in mock.mockVendors) v.id: v};
+    if (Hive.isBoxOpen(_boxName)) {
+      final box = Hive.box(_boxName);
+      for (final key in box.keys) {
+        final raw = box.get(key);
+        if (raw == null) continue;
+        try {
+          final v = _fromBox(raw);
+          byId[v.id] = v;
+        } catch (_) {
+          // data rusak di Hive diabaikan
+        }
+      }
+    }
+    return byId.values.toList();
+  }
+
+  static Vendor? vendorById(String id) {
+    for (final v in allVendorsNow()) {
+      if (v.id == id) return v;
+    }
+    return null;
+  }
+
+  /// Toko aktif saja (toko menunggu/ditolak tidak tampil ke penyewa).
+  static List<Vendor> activeVendorsNow() => allVendorsNow().where((v) => v.isActive).toList();
+
+  /// Semua toko (semua status): vendor_mock ditimpa salinan Hive (id sama),
+  /// ditambah toko baru hasil "Daftar Toko". Dipakai admin.
+  static Future<List<Vendor>> allVendors() async {
+    final box = await openBox();
+    final byId = {for (final v in mock.mockVendors) v.id: v};
+    for (final key in box.keys) {
+      final json = box.get(key);
+      if (json == null) continue;
+      try {
+        final v = _fromBox(json);
+        byId[v.id] = v;
+      } catch (_) {
+        // data rusak di Hive diabaikan
+      }
+    }
+    return byId.values.toList();
+  }
+
+  /// Ubah status verifikasi toko (admin). Disimpan ke Hive, jadi toko mock
+  /// pun ikut berubah (salinan Hive menimpa mock).
+  static Future<Vendor> setVerificationStatus(Vendor vendor, String status, {String? alasan}) async {
+    final saved = await saveVendor(vendor.copyWith(
+      statusVerifikasi: status,
+      alasanTolak: alasan,
+    ));
+    final approved = status == 'aktif';
+    await AppNotify.user(
+      vendor.userId,
+      title: approved ? 'Toko disetujui' : 'Pendaftaran toko ditolak',
+      body: approved
+          ? '${vendor.namaToko} sudah aktif. Keluar lalu masuk lagi untuk membuka Dashboard Toko.'
+          : '${vendor.namaToko} ditolak admin: ${alasan ?? '-'}',
+      type: approved ? 'booking_confirmed' : 'booking_rejected',
+    );
+    return saved;
   }
 
   /// Hapus vendor

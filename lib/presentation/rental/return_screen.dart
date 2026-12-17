@@ -1,18 +1,19 @@
 // lib/presentation/rental/return_screen.dart
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:rentory/core/theme/app_icons.dart';
-import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/vendor_service.dart';
 import '../../data/models/rental.dart';
-import '../../data/models/vendor.dart';
 import '../../data/services/booking_service.dart';
 import 'rental_providers.dart';
+import '../booking/booking_providers.dart';
+import '../shared/photo_view.dart';
+import '../shared/product_image.dart';
+import '../shared/product_name.dart';
 
 class ReturnScreen extends ConsumerStatefulWidget {
   final String rentalId;
@@ -61,9 +62,11 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
 
   Widget _buildReturnForm(BuildContext context, Rental rental) {
     final theme = Theme.of(context);
-    final vendor = getVendorById(rental.vendorId);
+    final vendor = VendorService.vendorById(rental.vendorId);
     final isOverdue = rental.isOverdue;
-    final lateFee = isOverdue ? rental.daysOverdue * 50000 : 0; // Rp 50.000/hari
+    // Denda per hari mengikuti aturan toko (Profil Toko), bukan angka tetap.
+    final tarifDenda = vendor?.tarifDendaPerHari ?? 50000;
+    final lateFee = isOverdue ? rental.daysOverdue * tarifDenda : 0;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -79,18 +82,14 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
                 children: [
                   Row(
                     children: [
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: theme.colorScheme.primaryContainer,
-                        child: Icon(AppIcons.package, color: theme.colorScheme.primary),
-                      ),
+                      ProductThumb(rental.productId),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('Sewa #${rental.id}', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
-                            Text('Barang Dikembalikan', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                            ProductName(rental.productId, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                           ],
                         ),
                       ),
@@ -144,7 +143,7 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'TERLAMBAT ${rental.daysOverdue} HARI • Denda: ${formatCurrency(rental.daysOverdue * 50000)}',
+                              'TERLAMBAT ${rental.daysOverdue} HARI • Denda: ${formatCurrency(lateFee)}',
                               style: TextStyle(color: Colors.red.shade700, fontWeight: FontWeight.w600),
                             ),
                           ),
@@ -189,7 +188,7 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
               child: _returnPhoto != null
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      child: Image.file(File(_returnPhoto!.path), width: double.infinity, height: 200, fit: BoxFit.cover),
+                      child: PhotoView(_returnPhoto!.path, height: 200),
                     )
                   : Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -230,7 +229,7 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
                   _DetailRow(icon: AppIcons.currencyCircleDollar, label: 'Total Sewa', value: formatCurrency(rental.totalAmount)),
                   _DetailRow(icon: AppIcons.currencyCircleDollar, label: 'Sudah Dibayar', value: formatCurrency(rental.totalPaid)),
                   if (isOverdue)
-                    _DetailRow(icon: AppIcons.warningCircle, label: 'Denda Keterlambatan (${rental.daysOverdue} hari × Rp50.000)', value: formatCurrency(rental.daysOverdue * 50000), isTotal: true),
+                    _DetailRow(icon: AppIcons.warningCircle, label: 'Denda Keterlambatan (${rental.daysOverdue} hari × ${formatCurrency(tarifDenda)})', value: formatCurrency(lateFee), isTotal: true),
                   if (_condition == 'rusak_ringan')
                     _DetailRow(icon: AppIcons.warning, label: 'Biaya Kerusakan Ringan (estimasi)', value: formatCurrency(rental.totalAmount ~/ 10), isTotal: true),
                   if (_condition == 'rusak_berat')
@@ -240,7 +239,7 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
                   const Divider(),
                   _DetailRow(icon: AppIcons.currencyCircleDollar, label: 'Total Tagihan Akhir', value: formatCurrency(
                     rental.totalAmount +
-                    (isOverdue ? rental.daysOverdue * 50000 : 0) +
+                    lateFee +
                     (_condition == 'rusak_ringan' ? rental.totalAmount ~/ 10 : 0) +
                     (_condition == 'rusak_berat' ? rental.totalAmount ~/ 3 : 0) -
                     (rental.totalPaid) -
@@ -284,9 +283,11 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
     try {
       await Future.delayed(const Duration(milliseconds: 1000));
 
-      final photoUrl = 'https://example.com/return_${currentRental.id}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      // Simpan foto yang dipilih (path file / blob web), bukan URL palsu.
+      final photoUrl = _returnPhoto!.path;
       final isOverdue = currentRental.isOverdue;
-      final lateFee = isOverdue ? currentRental.daysOverdue * 50000 : 0;
+      final tarifDenda = VendorService.vendorById(currentRental.vendorId)?.tarifDendaPerHari ?? 50000;
+      final lateFee = isOverdue ? currentRental.daysOverdue * tarifDenda : 0;
       int damageFee = 0;
       if (_condition == 'rusak_ringan') damageFee = currentRental.totalAmount ~/ 10;
       if (_condition == 'rusak_berat') damageFee = currentRental.totalAmount ~/ 3;
@@ -300,17 +301,24 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
         notes: _notes ?? currentRental.notes,
       );
 
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pengembalian berhasil disimpan!')),
-      );
-      context.pop();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal: $e')));
       }
+      return;
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+    // Navigasi di luar try: kegagalan pop tidak boleh tampil sebagai "Gagal".
+    invalidateBookingData(ref);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Pengembalian berhasil disimpan!')),
+    );
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/rental/${widget.rentalId}');
     }
   }
 }

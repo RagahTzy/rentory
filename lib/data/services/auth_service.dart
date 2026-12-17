@@ -10,10 +10,12 @@ import 'package:http/http.dart' as http;
 
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_constants.dart';
+import '../mock/admin_mock.dart';
 import '../models/api_models.dart';
 import '../models/user.dart';
 import '../models/vendor.dart';
 import 'api_client.dart';
+import 'platform_service.dart';
 import 'token_storage.dart';
 import 'vendor_service.dart';
 
@@ -170,24 +172,37 @@ class AuthService {
 
   static Future<AuthSession> _sessionFromProfileData(ProfileData data) async {
     final user = await userFromMola(data.user, data.profile);
+    // Blokir dari admin (Moderasi → Pengguna): sesi tidak dibuat sama sekali.
+    final blocked = PlatformService.blockReasonNow(user.id);
+    if (blocked != null) {
+      await TokenStorage.clear();
+      throw ApiException('Akun kamu diblokir admin: $blocked', statusCode: 403);
+    }
+    // Buku kontak lokal: nama penyewa untuk toko & admin (Mola API tidak punya daftar user).
+    try {
+      await PlatformService.saveContact(user);
+    } catch (_) {
+      // Tidak kritis (mis. Hive belum siap): login tetap jalan.
+    }
     return AuthSession(data.user, data.profile, user);
   }
 
   /// Bentuk User aplikasi dari data Mola API.
   ///
   /// Role mapping:
-  /// - Mola `role: 'admin'` → App `admin`
+  /// - Mola `role: 'admin'` ATAU ID ada di `admin_mock.dart` (adminUserIds) → App `admin`
   /// - Mola `role: 'customer'` + punya toko di vendor_mock ATAU Hive (VendorService) → App `pengusaha`
   /// - Mola `role: 'customer'` tanpa toko → App `penyewa`
   static Future<User> userFromMola(MolaUser apiUser, MolaProfile? profile) async {
     final id = '${apiUser.id}';
+    final isAdmin = apiUser.role == 'admin' || isLocalAdmin(id);
 
     // Toko milik user: Hive (hasil daftar/edit di aplikasi) lalu vendor_mock.
-    final Vendor? vendor = apiUser.role == 'admin' ? null : await VendorService.findByUserId(id);
+    final Vendor? vendor = isAdmin ? null : await VendorService.findByUserId(id);
 
     final String role;
     final String status;
-    if (apiUser.role == 'admin') {
+    if (isAdmin) {
       role = AppConstants.roleAdmin;
       status = AppConstants.statusAktif;
     } else if (vendor != null) {

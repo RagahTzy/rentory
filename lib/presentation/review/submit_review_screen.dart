@@ -5,10 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/auth/auth_state.dart';
 import '../../core/constants/app_constants.dart';
-import '../../core/utils/format_utils.dart';
 import '../../data/models/rental.dart';
-import '../../data/models/review.dart';
 import '../../data/services/rental_hive_service.dart';
+import '../shared/product_image.dart';
+import '../shared/product_name.dart';
 
 class SubmitReviewScreen extends ConsumerStatefulWidget {
   final String rentalId;
@@ -62,7 +62,7 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen> {
       final authState = ref.read(authStateProvider);
       final userId = authState.maybeWhen(
         authenticated: (user, _) => user.id,
-        orElse: () => '16',
+        orElse: () => '', // belum login: bukan data siapa pun (dulu jatuh ke user '16')
       );
 
       await RentalHiveService.createReview(
@@ -122,18 +122,14 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen> {
                     children: [
                       Row(
                         children: [
-                          CircleAvatar(
-                            radius: 24,
-                            backgroundColor: theme.colorScheme.primaryContainer,
-                            child: Icon(AppIcons.package, color: theme.colorScheme.primary),
-                          ),
+                          ProductThumb(_rental!.productId),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text('Sewa #${_rental!.id}', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
-                                Text('Barang Disewakan', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                                ProductName(_rental!.productId, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                               ],
                             ),
                           ),
@@ -251,7 +247,7 @@ final canReviewRentalProvider = FutureProvider.family<bool, String>((ref, rental
   final authState = ref.watch(authStateProvider);
   final userId = authState.maybeWhen(
     authenticated: (user, _) => user.id,
-    orElse: () => '16',
+    orElse: () => '', // belum login: bukan data siapa pun (dulu jatuh ke user '16')
   );
 
   // Check if rental belongs to user and is completed

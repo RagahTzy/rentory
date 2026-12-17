@@ -6,15 +6,18 @@ import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/auth/auth_state.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/booking_mock.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/payment.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/vendor.dart';
 import '../../data/providers/payment_providers.dart';
 import '../../data/providers/vendor_providers.dart';
-import 'bookings/vendor_bookings_screen.dart';
-import 'products/vendor_products_screen.dart';
+import '../booking/booking_providers.dart';
+import '../rental/rental_providers.dart';
+import 'bookings/booking_actions.dart';
+import '../shared/product_name.dart';
+import '../shared/button_label.dart';
+import '../shared/app_bar_actions.dart';
 
 class VendorDashboardScreen extends ConsumerWidget {
   const VendorDashboardScreen({super.key});
@@ -38,13 +41,16 @@ class VendorDashboardScreen extends ConsumerWidget {
           );
         }
         
-        final bookings = getBookingsByVendor(vendor.id);
-        final activeRentals = getActiveRentalsByVendor(vendor.id);
+        // Data dari Hive (tempat yang sama dengan Buat Booking), bukan booking_mock.
+        final bookings = ref.watch(vendorBookingsProvider(vendor.id)).value ?? const <Booking>[];
+        final activeRentals = ref.watch(activeRentalsByVendorProvider(vendor.id)).value ?? const <Rental>[];
         final pendingBookings = bookings.where((b) => b.status == AppConstants.bookingMenunggu).toList();
-        final confirmedBookings = bookings.where((b) => b.status == AppConstants.bookingDikonfirmasi).toList();
-        
-        final payments = getPaymentsByVendor(vendor.id);
-        final pendingPayments = payments.where((p) => p.status == AppConstants.payPending).toList();
+
+        final payments = ref.watch(vendorPaymentsProvider(vendor.id)).value ?? const <Payment>[];
+        // Perlu diverifikasi = pending dan bukti sudah diupload penyewa.
+        final pendingPayments = payments
+            .where((p) => p.status == AppConstants.payPending && (p.proofUrl ?? '').isNotEmpty)
+            .toList();
         final verifiedPayments = payments.where((p) => p.status == AppConstants.payVerified).toList();
         
         final totalRevenue = verifiedPayments.fold<int>(0, (sum, p) => sum + p.amount);
@@ -54,6 +60,8 @@ class VendorDashboardScreen extends ConsumerWidget {
           appBar: AppBar(
             title: const Text('Dashboard Toko'),
             actions: [
+              const ChatAction(),
+              const NotificationAction(),
               IconButton(
                 icon: const Icon(AppIcons.user),
                 tooltip: 'Profil',
@@ -71,6 +79,7 @@ class VendorDashboardScreen extends ConsumerWidget {
               // Jangan invalidate authStateProvider: itu me-reset sesi ke
               // Initial sehingga guard melempar user ke halaman login.
               ref.invalidate(currentVendorProvider);
+              invalidateBookingData(ref);
               await ref.read(currentVendorProvider.future);
             },
             child: SingleChildScrollView(
@@ -409,6 +418,34 @@ class _ActionCardsGrid extends StatelessWidget {
         color: Colors.indigo,
         onTap: () => context.push('/vendor/reports'),
       ),
+      _ActionItem(
+        icon: AppIcons.users,
+        label: 'Pelanggan',
+        subtitle: 'Riwayat & blacklist',
+        color: Colors.teal,
+        onTap: () => context.push('/vendor/customers'),
+      ),
+      _ActionItem(
+        icon: AppIcons.wrench,
+        label: 'Maintenance',
+        subtitle: 'Barang diperbaiki',
+        color: Colors.brown,
+        onTap: () => context.push('/vendor/maintenance'),
+      ),
+      _ActionItem(
+        icon: AppIcons.star,
+        label: 'Ulasan',
+        subtitle: 'Lihat & balas',
+        color: Colors.amber.shade800,
+        onTap: () => context.push('/vendor/reviews'),
+      ),
+      _ActionItem(
+        icon: AppIcons.chatCircle,
+        label: 'Chat',
+        subtitle: 'Pesan penyewa',
+        color: Colors.cyan.shade700,
+        onTap: () => context.push('/chat'),
+      ),
     ];
     
     return Column(
@@ -648,7 +685,7 @@ class _PendingBookingCard extends ConsumerWidget {
               children: [
                 Icon(AppIcons.calendar, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
                 const SizedBox(width: 8),
-                Text('${formatDate(startDate)} - ${formatDate(endDate)} (${days} hari)', style: theme.textTheme.bodyMedium),
+                Expanded(child: Text('${formatDate(startDate)} - ${formatDate(endDate)} ($days hari)', style: theme.textTheme.bodyMedium)),
               ],
             ),
             const SizedBox(height: 4),
@@ -656,7 +693,7 @@ class _PendingBookingCard extends ConsumerWidget {
               children: [
                 Icon(AppIcons.package, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
                 const SizedBox(width: 8),
-                Text('Produk ID: ${booking.productId} x${booking.qty}', style: theme.textTheme.bodyMedium),
+                Expanded(child: ProductName(booking.productId, suffix: ' ×${booking.qty}', style: theme.textTheme.bodyMedium)),
               ],
             ),
             const SizedBox(height: 4),
@@ -696,7 +733,7 @@ class _PendingBookingCard extends ConsumerWidget {
                   child: OutlinedButton.icon(
                     onPressed: () => _rejectBooking(context, ref),
                     icon: const Icon(AppIcons.x, size: 18),
-                    label: const Text('Tolak'),
+                    label: const ButtonLabel('Tolak'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.red,
                       side: BorderSide(color: Colors.red),
@@ -708,7 +745,7 @@ class _PendingBookingCard extends ConsumerWidget {
                   child: FilledButton.icon(
                     onPressed: () => _confirmBooking(context, ref),
                     icon: const Icon(AppIcons.check, size: 18),
-                    label: const Text('Konfirmasi'),
+                    label: const ButtonLabel('Konfirmasi'),
                   ),
                 ),
               ],
@@ -719,23 +756,11 @@ class _PendingBookingCard extends ConsumerWidget {
     );
   }
   
-  Future<void> _confirmBooking(BuildContext context, WidgetRef ref) async {
-    // TODO: Implement confirm booking
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Booking ${booking.id} dikonfirmasi')),
-      );
-    }
-  }
-  
-  Future<void> _rejectBooking(BuildContext context, WidgetRef ref) async {
-    // TODO: Implement reject booking
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Booking ${booking.id} ditolak')),
-      );
-    }
-  }
+  Future<void> _confirmBooking(BuildContext context, WidgetRef ref) =>
+      confirmBooking(context, ref, booking);
+
+  Future<void> _rejectBooking(BuildContext context, WidgetRef ref) =>
+      rejectBooking(context, ref, booking);
 }
 
 class _ActiveRentalsList extends StatelessWidget {
@@ -804,23 +829,21 @@ class _ActiveRentalCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () {
-                      // Navigate to rental detail
-                    },
+                    onPressed: () => context.push('/rental/${rental.id}'),
                     icon: const Icon(AppIcons.eye, size: 18),
-                    label: const Text('Detail'),
+                    label: const ButtonLabel('Detail'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: isEndingSoon ? () {
-                      // Navigate to return screen
-                    } : () {
-                      // Navigate to handover/extension
-                    },
-                    icon: Icon(isEndingSoon ? AppIcons.arrowsClockwise : AppIcons.creditCard, size: 18),
-                    label: Text(isEndingSoon ? 'Kembalikan' : 'Tambah Tagihan'),
+                    // Dulu kedua aksi berupa callback kosong. Belum serah terima →
+                    // Serah Terima; sudah → Pengembalian.
+                    onPressed: () => context.push(rental.handoverPhotoUrl == null
+                        ? '/rental/${rental.id}/handover'
+                        : '/rental/${rental.id}/return'),
+                    icon: Icon(rental.handoverPhotoUrl == null ? AppIcons.handshake : AppIcons.arrowsClockwise, size: 18),
+                    label: ButtonLabel(rental.handoverPhotoUrl == null ? 'Serah Terima' : 'Pengembalian'),
                   ),
                 ),
               ],
@@ -904,7 +927,7 @@ class _PendingPaymentCard extends ConsumerWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => _rejectPayment(context, ref),
                       icon: const Icon(AppIcons.x, size: 18),
-                      label: const Text('Tolak'),
+                      label: const ButtonLabel('Tolak'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.red,
                         side: BorderSide(color: Colors.red),
@@ -916,7 +939,7 @@ class _PendingPaymentCard extends ConsumerWidget {
                     child: FilledButton.icon(
                       onPressed: () => _verifyPayment(context, ref),
                       icon: const Icon(AppIcons.check, size: 18),
-                      label: const Text('Verifikasi'),
+                      label: const ButtonLabel('Verifikasi'),
                     ),
                   ),
                 ],
@@ -931,23 +954,11 @@ class _PendingPaymentCard extends ConsumerWidget {
     );
   }
   
-  Future<void> _verifyPayment(BuildContext context, WidgetRef ref) async {
-    // TODO: Implement verify payment
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Pembayaran ${payment.id} diverifikasi')),
-      );
-    }
-  }
-  
-  Future<void> _rejectPayment(BuildContext context, WidgetRef ref) async {
-    // TODO: Implement reject payment
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Pembayaran ${payment.id} ditolak')),
-      );
-    }
-  }
+  Future<void> _verifyPayment(BuildContext context, WidgetRef ref) =>
+      verifyPayment(context, ref, payment, approved: true);
+
+  Future<void> _rejectPayment(BuildContext context, WidgetRef ref) =>
+      verifyPayment(context, ref, payment, approved: false);
 }
 
 class _RecentActivityList extends StatelessWidget {

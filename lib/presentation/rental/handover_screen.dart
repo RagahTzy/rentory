@@ -1,5 +1,4 @@
 // lib/presentation/rental/handover_screen.dart
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,11 +7,14 @@ import 'package:image_picker/image_picker.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/vendor_service.dart';
 import '../../data/models/rental.dart';
-import '../../data/models/vendor.dart';
 import '../../data/services/booking_service.dart';
 import 'rental_providers.dart';
+import '../booking/booking_providers.dart';
+import '../shared/photo_view.dart';
+import '../shared/product_image.dart';
+import '../shared/product_name.dart';
 
 class HandoverScreen extends ConsumerStatefulWidget {
   final String rentalId;
@@ -60,7 +62,7 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
 
   Widget _buildHandoverForm(BuildContext context, Rental rental) {
     final theme = Theme.of(context);
-    final vendor = getVendorById(rental.vendorId);
+    final vendor = VendorService.vendorById(rental.vendorId);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -76,18 +78,14 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
                 children: [
                   Row(
                     children: [
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: theme.colorScheme.primaryContainer,
-                        child: Icon(AppIcons.package, color: theme.colorScheme.primary),
-                      ),
+                      ProductThumb(rental.productId),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('Sewa #${rental.id}', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
-                            Text('Barang Disewakan', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                            ProductName(rental.productId, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                           ],
                         ),
                       ),
@@ -153,7 +151,7 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
               child: _handoverPhoto != null
                                 ? ClipRRect(
                                     borderRadius: BorderRadius.circular(10),
-                                    child: Image.file(File(_handoverPhoto!.path), width: double.infinity, height: 200, fit: BoxFit.cover),
+                                    child: PhotoView(_handoverPhoto!.path, height: 200),
                                   )
                   : Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -216,7 +214,8 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
       final rental = ref.read(rentalDetailProvider(widget.rentalId)).value;
       if (rental != null) {
         // In real app, upload photo to storage and get URL
-        final photoUrl = 'https://example.com/handover_${rental.id}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+        // Simpan foto yang dipilih (path file / blob web), bukan URL palsu.
+        final photoUrl = _handoverPhoto!.path;
         
         await BookingService.updateRentalHandover(
           rentalId: rental.id,
@@ -226,17 +225,24 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
         );
       }
 
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Serah terima berhasil disimpan!')),
-      );
-      context.pop();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal: $e')));
       }
+      return;
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+    // Navigasi di luar try: kegagalan pop tidak boleh tampil sebagai "Gagal".
+    invalidateBookingData(ref);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Serah terima berhasil disimpan!')),
+    );
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/rental/${widget.rentalId}');
     }
   }
 }

@@ -6,12 +6,13 @@ import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/auth/auth_state.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/vendor_service.dart';
 import '../../data/models/product.dart';
 import '../../data/models/vendor.dart';
 import '../../data/services/booking_service.dart';
 import '../../data/services/product_service.dart';
 import '../shared/product_image.dart';
+import 'booking_providers.dart';
 
 class BookingCreateScreen extends ConsumerStatefulWidget {
   final String productId;
@@ -32,6 +33,28 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
   bool _isCheckingAvailability = false;
   bool _isAvailable = true;
 
+  /// Opsi "Diantar": alamat tujuan (awal dari profil) & perkiraan jarak.
+  /// Dulu alamat selalu teks tetap "Alamat pengiriman user" dan ongkir = 5 km.
+  final _addressController = TextEditingController();
+  double _distanceKm = 3;
+
+  @override
+  void initState() {
+    super.initState();
+    final auth = ref.read(authStateProvider);
+    if (auth is Authenticated) _addressController.text = auth.user.alamat ?? '';
+  }
+
+  @override
+  void dispose() {
+    _addressController.dispose();
+    super.dispose();
+  }
+
+  int _deliveryFee(Vendor? vendor) => _pickupOption == AppConstants.opsiDiantar && vendor != null && vendor.canAntar
+      ? (vendor.biayaAntarPerKm * _distanceKm.clamp(1, vendor.radiusAntarMaxKm)).round()
+      : 0;
+
   @override
   Widget build(BuildContext context) {
     final provider = productDetailProvider(widget.productId);
@@ -46,15 +69,13 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
   }
 
   Widget _buildForm(Product product) {
-    final vendor = getVendorById(product.vendorId);
+    final vendor = VendorService.vendorById(product.vendorId);
     final depositPercent = vendor?.persenDeposit ?? AppConstants.defaultDepositPersen;
 
     final days = _startDate != null && _endDate != null ? _endDate!.difference(_startDate!).inDays + 1 : 1;
     final subtotal = product.hargaPerHari * _qty * days;
     final deposit = (subtotal * depositPercent / 100).round();
-    final deliveryFee = _pickupOption == AppConstants.opsiDiantar && vendor != null && vendor.canAntar
-        ? vendor.biayaAntarPerKm * 5 // estimated 5km
-        : 0;
+    final deliveryFee = _deliveryFee(vendor);
     final totalDueNow = deposit + deliveryFee;
 
     // Trigger availability check when dates change
@@ -151,6 +172,39 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
                   padding: const EdgeInsets.only(top: 8),
                   child: Text('Toko ini tidak menyediakan layanan antar', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error)),
                 ),
+              if (vendor != null && vendor.canAntar && _pickupOption == AppConstants.opsiDiantar) ...[
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _addressController,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Alamat pengantaran',
+                    hintText: 'Jalan, nomor rumah, kelurahan, kota',
+                    prefixIcon: Icon(AppIcons.mapPin),
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) => (v == null || v.trim().length < 10) ? 'Isi alamat lengkap (min. 10 karakter)' : null,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(child: Text('Perkiraan jarak dari toko', style: Theme.of(context).textTheme.bodyMedium)),
+                    Text('${_distanceKm.round()} km', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                  ],
+                ),
+                Slider(
+                  value: _distanceKm.clamp(1, vendor.radiusAntarMaxKm),
+                  min: 1,
+                  max: vendor.radiusAntarMaxKm,
+                  divisions: (vendor.radiusAntarMaxKm - 1).round().clamp(1, 100),
+                  label: '${_distanceKm.round()} km',
+                  onChanged: (v) => setState(() => _distanceKm = v.roundToDouble()),
+                ),
+                Text(
+                  '${formatCurrency(vendor.biayaAntarPerKm)}/km • maksimal ${vendor.radiusAntarMaxKm.round()} km dari toko',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+              ],
               const SizedBox(height: 24),
 
               // Availability Warning
@@ -165,7 +219,7 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
                     children: [
                       Icon(AppIcons.warningCircle, color: Theme.of(context).colorScheme.error),
                       const SizedBox(width: 8),
-                      Expanded(child: Text('Produk tidak tersedia pada tanggal tersebut', style: TextStyle(color: Theme.of(context).colorScheme.error))),
+                      Expanded(child: Text('Produk tidak tersedia pada tanggal tersebut', style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer))),
                     ],
                   ),
                 ),
@@ -178,7 +232,7 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
                   child: Column(
                     children: [
                       _PriceRow('Harga sewa ($days hari × $_qty)', formatCurrency(subtotal)),
-                      if (deliveryFee > 0) _PriceRow('Biaya antar (estimasi)', formatCurrency(deliveryFee)),
+                      if (deliveryFee > 0) _PriceRow('Biaya antar (±${_distanceKm.round()} km)', formatCurrency(deliveryFee)),
                       _PriceRow('Deposit ($depositPercent%)', formatCurrency(deposit)),
                       const Divider(),
                       _PriceRow('Total Bayar Sekarang (DP + Antar)', formatCurrency(totalDueNow), isTotal: true),
@@ -199,7 +253,7 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
                     children: [
                       Icon(AppIcons.warningCircle, color: Theme.of(context).colorScheme.error),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(_errorMessage!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+                      Expanded(child: Text(_errorMessage!, style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer))),
                     ],
                   ),
                 ),
@@ -284,23 +338,32 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
       final authState = ref.read(authStateProvider);
       final userId = authState.maybeWhen(
         authenticated: (user, _) => user.id,
-        orElse: () => '16', // fallback
+        orElse: () => null,
       );
+      if (userId == null) {
+        setState(() => _errorMessage = 'Sesi login berakhir. Silakan masuk lagi.');
+        return;
+      }
 
-      final vendor = getVendorById(product.vendorId);
+      final vendor = VendorService.vendorById(product.vendorId);
     final depositPercent = vendor?.persenDeposit ?? AppConstants.defaultDepositPersen;
     final days = _endDate!.difference(_startDate!).inDays + 1;
     final subtotal = product.hargaPerHari * _qty * days;
     final deposit = (subtotal * depositPercent / 100).round();
-    final deliveryFee = _pickupOption == AppConstants.opsiDiantar && vendor != null && vendor.canAntar
-        ? (vendor.biayaAntarPerKm * 5).round()
-        : 0;
+    final deliveryFee = _deliveryFee(vendor);
+    final delivering = _pickupOption == AppConstants.opsiDiantar;
+    if (delivering && (vendor == null || !vendor.canAntar)) {
+      setState(() => _errorMessage = 'Toko ini tidak menyediakan layanan antar. Pilih "Ambil di Toko".');
+      return;
+    }
+    if (!(_formKey.currentState?.validate() ?? true)) return;
 
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
 
+    String bookingId;
     try {
       // Validate availability again before submitting
       final isAvailable = await BookingService.isProductAvailable(
@@ -311,7 +374,7 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
         product: product,
       );
       if (!isAvailable) {
-        throw Exception('Produk tidak tersedia pada tanggal tersebut (barabaru dibooking orang lain)');
+        throw Exception('Produk tidak tersedia pada tanggal tersebut (baru dibooking orang lain)');
       }
 
       // Create booking via service
@@ -323,24 +386,35 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
         startDate: _startDate!,
         endDate: _endDate!,
         pickupOption: _pickupOption,
-        deliveryAddress: _pickupOption == AppConstants.opsiDiantar ? 'Alamat pengiriman user' : null,
+        deliveryAddress: delivering ? '${_addressController.text.trim()} (±${_distanceKm.round()} km)' : null,
         deliveryFee: deliveryFee,
         subtotal: subtotal,
         depositPercent: depositPercent,
         depositAmount: deposit,
-        totalPaid: deposit + deliveryFee,
+        // Belum ada yang dibayar: DP dibayar setelah toko mengonfirmasi
+        // (dulu diisi DP + ongkir → tombol "Bayar DP" tidak pernah muncul).
+        totalPaid: 0,
         notes: '',
       );
 
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Booking ${newBooking.id} diajukan! Menunggu konfirmasi pengusaha.')),
-      );
-      context.pop();
+      bookingId = newBooking.id;
     } catch (e) {
       if (mounted) setState(() => _errorMessage = 'Gagal membuat booking: $e');
+      return;
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+    // Navigasi di luar try: dulu `pop()` gagal (halaman dibuka dengan go) dan
+    // tampil "Gagal membuat booking" padahal booking sudah tersimpan.
+    invalidateBookingData(ref);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Booking $bookingId diajukan! Menunggu konfirmasi pengusaha.')),
+    );
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/my-bookings');
     }
   }
 }
@@ -380,9 +454,11 @@ class _PriceRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: isTotal ? Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600) : Theme.of(context).textTheme.bodyMedium),
+          // Label boleh turun baris; nominal tidak terpotong (dulu overflow di HP 360 dp).
+          Expanded(child: Text(label, style: isTotal ? Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600) : Theme.of(context).textTheme.bodyMedium)),
+          const SizedBox(width: 12),
           Text(value, style: isTotal ? Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary) : Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
         ],
       ),

@@ -8,9 +8,10 @@ import '../../data/models/payment.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/vendor.dart';
-import '../../data/mock/booking_mock.dart';
 import '../../data/providers/payment_providers.dart';
-import '../../data/services/payment_service.dart';
+import '../../data/services/product_service.dart';
+import '../shared/pdf_export.dart';
+import 'receipt_pdf.dart';
 
 class ReceiptScreen extends ConsumerWidget {
   final String rentalId;
@@ -27,12 +28,12 @@ class ReceiptScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(AppIcons.download),
-            onPressed: () => _downloadPDF(context),
+            onPressed: () => _downloadPDF(context, ref),
             tooltip: 'Download PDF',
           ),
           IconButton(
             icon: const Icon(AppIcons.share),
-            onPressed: () => _shareReceipt(context),
+            onPressed: () => _shareReceipt(context, ref),
             tooltip: 'Bagikan',
           ),
         ],
@@ -236,22 +237,31 @@ class ReceiptScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _downloadPDF(BuildContext context) async {
-    // TODO: Implement PDF generation with printing package
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Fitur PDF dalam pengembangan')),
-      );
+  /// Data struk yang sudah dimuat (null jika masih memuat / gagal).
+  Map<String, dynamic>? _data(BuildContext context, WidgetRef ref) {
+    final data = ref.read(receiptDataProvider(paymentId)).value;
+    if (data == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Struk masih dimuat')));
     }
+    return data;
   }
 
-  Future<void> _shareReceipt(BuildContext context) async {
-    // TODO: Implement share functionality
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Fitur bagikan dalam pengembangan')),
-      );
-    }
+  Future<void> _downloadPDF(BuildContext context, WidgetRef ref) async {
+    final data = _data(context, ref);
+    if (data == null) return;
+    await printPdf(context, () => buildReceiptPdf(data, _productName(ref, data)), 'Struk $paymentId');
+  }
+
+  Future<void> _shareReceipt(BuildContext context, WidgetRef ref) async {
+    final data = _data(context, ref);
+    if (data == null) return;
+    await sharePdf(context, () => buildReceiptPdf(data, _productName(ref, data)), 'struk-$paymentId.pdf');
+  }
+
+  String? _productName(WidgetRef ref, Map<String, dynamic> data) {
+    final booking = data['booking'] as Map<String, dynamic>?;
+    final productId = booking?['product_id'] as String?;
+    return productId == null ? null : ref.read(catalogProvider).value?.byId(productId)?.nama;
   }
 
   String _getStatusLabel(String status) {

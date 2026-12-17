@@ -13,12 +13,24 @@ import '../../core/constants/rental_catalog.dart';
 import '../models/api_models.dart';
 import '../models/product.dart';
 import 'api_client.dart';
+import 'platform_service.dart';
 
 /// Katalog sewa: produk & kategori Mola yang disewakan.
 class Catalog {
   final List<Product> products;
   final List<Category> categories;
-  const Catalog({required this.products, required this.categories});
+
+  /// Semua kategori Mola (termasuk yang tidak disewakan) — untuk admin.
+  final List<MolaCategory> apiCategories;
+
+  /// Jumlah produk Mola per kategori (semua produk, disewakan atau tidak).
+  final Map<int, int> apiProductCount;
+  const Catalog({
+    required this.products,
+    required this.categories,
+    this.apiCategories = const [],
+    this.apiProductCount = const {},
+  });
 
   List<Product> get available => products.where((p) => p.isAvailable).toList();
 
@@ -47,22 +59,29 @@ class ProductService {
     final apiCategories = results[1].map((e) => MolaCategory.fromJson(e as Map<String, dynamic>)).toList();
     _logCategories(apiCategories, apiProducts);
 
+    // Produk yang diturunkan admin (Moderasi → Produk) tidak tampil di katalog,
+    // tapi tetap bisa dibaca lewat fetchProduct (riwayat booking tetap bernama).
     final products = apiProducts
         .map(toRentalProduct)
         .whereType<Product>()
+        .where((p) => !PlatformService.isProductTakenDownNow(p.id))
         .toList();
 
     final categories = apiCategories
-        .where((c) => RentalCatalog.isRentableByMolaId(c.id))
+        .where((c) => rentalCategoryFor(c.id) != null)
         .map((c) => Category(
               id: '${c.id}',
-              nama: RentalCatalog.labelForMolaId(c.id) ?? c.name,
+              nama: rentalCategoryFor(c.id, apiName: c.name)!.label,
               icon: '',
               deskripsi: c.description ?? c.name,
             ))
         .toList();
 
-    return Catalog(products: products, categories: categories);
+    final counts = <int, int>{};
+    for (final p in apiProducts) {
+      counts[p.categoryId] = (counts[p.categoryId] ?? 0) + 1;
+    }
+    return Catalog(products: products, categories: categories, apiCategories: apiCategories, apiProductCount: counts);
   }
 
   /// Ambil item dari semua halaman endpoint berhalaman (dibatasi [maxPages]).
@@ -217,13 +236,29 @@ class ProductService {
   // Mapping MolaProduct → Product (Rental)
   // ===========================================================================
 
+  /// Kategori sewa untuk kategori Mola: pengaturan admin (Kelola Kategori)
+  /// menimpa peta bawaan `RentalCatalog.molaCategories`. Null = tidak disewakan.
+  static RentalCategory? rentalCategoryFor(int molaCategoryId, {String? apiName}) {
+    final base = RentalCatalog.getByMolaCategoryId(molaCategoryId);
+    final o = PlatformService.categoryOverridesNow()[molaCategoryId];
+    if (o == null) return base;
+    final vendorId = o.vendorId ?? base?.vendorId;
+    if (!o.rentable || vendorId == null) return null;
+    return RentalCategory(
+      vendorId: vendorId,
+      label: (o.label?.isNotEmpty ?? false) ? o.label! : (base?.label ?? apiName ?? 'Kategori $molaCategoryId'),
+      aturanKhusus: base?.aturanKhusus,
+    );
+  }
+
   /// Ubah produk Mola → produk sewa. Null jika kategorinya tidak disewakan.
   static Product? toRentalProduct(MolaProduct p) {
-    final rental = RentalCatalog.getByMolaCategoryId(p.categoryId);
+    final rental = rentalCategoryFor(p.categoryId, apiName: p.category?.name);
     if (rental == null) return null;
 
     final hargaPerHari = RentalCatalog.hargaPerHari(p.price);
     final habis = p.stock <= 0 || p.isActive == false;
+    final maintenance = PlatformService.activeMaintenanceNow('${p.id}') != null;
     return Product(
       id: '${p.id}',
       vendorId: rental.vendorId,
@@ -234,7 +269,9 @@ class ProductService {
       hargaPerHari: hargaPerHari,
       hargaPerMinggu: hargaPerHari * RentalCatalog.hariBayarPerMinggu,
       stok: p.stock,
-      status: habis ? AppConstants.statusDisewa : AppConstants.statusTersedia,
+      status: maintenance
+          ? AppConstants.statusMaintenance
+          : (habis ? AppConstants.statusDisewa : AppConstants.statusTersedia),
       aturanKhusus: rental.aturanKhusus,
       ratingRata: 0.0, // Mola API tidak return rating di list produk
       totalReview: 0,

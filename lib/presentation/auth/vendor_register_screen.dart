@@ -3,7 +3,6 @@
 // Form registrasi toko untuk pengusaha baru.
 // Akses setelah login sebagai penyewa, lalu klik "Daftar Toko" di profil/home.
 
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

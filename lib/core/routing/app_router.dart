@@ -43,6 +43,7 @@ import '../../presentation/admin/moderation_screen.dart';
 import '../../presentation/admin/disputes_screen.dart';
 import '../../presentation/admin/categories_screen.dart';
 import '../../presentation/chat/chat_list_screen.dart';
+import '../../presentation/product/favorites_screen.dart';
 import '../../presentation/chat/chat_room_screen.dart';
 import '../../presentation/notifications/notification_screen.dart';
 import '../../presentation/shared/splash_screen.dart';
@@ -295,6 +296,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/chat/:chatKey',
         builder: (context, state) => ChatRoomScreen(chatKey: state.pathParameters['chatKey']!),
+      ),
+      GoRoute(
+        path: '/favorites',
+        builder: (context, state) => const FavoritesScreen(),
       ),
       GoRoute(
         path: '/notifications',

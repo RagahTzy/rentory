@@ -99,18 +99,38 @@ dart run build_runner watch
 
 ---
 
-## 🔐 Akun Demo
+## 🔐 Akun
 
-| Role | Email | Password |
-|------|-------|----------|
-| **Admin** | admin@rentory.com | admin123 |
-| **Pengusaha (Budi - Kamera)** | budi@toko.com | budi123 |
-| **Pengusaha (Siti - Outdoor)** | siti@toko.com | siti123 |
-| **Penyewa (Andi)** | andi@sewa.com | andi123 |
-| **Pengusaha (Ratna - Menunggu Verifikasi)** | ratna@toko.com | ratna123 |
-| **Penyewa + Vendor (Doni - Kendaraan)** | doni@sewa.com | doni123 |
+Akun berasal dari **Mola Store API** (`POST /register`, menu **Daftar** di aplikasi). Tidak ada akun
+bawaan. Semua akun hasil daftar berrole `customer` di API; role di aplikasi ditentukan dari **ID akun**:
 
-> **Note**: Akun `ratna@toko.com` status `menunggu_verifikasi` → login akan redirect ke `/vendor/pending`
+| Role di aplikasi | Syarat | Diatur di |
+|------------------|--------|-----------|
+| **Penyewa** | Akun biasa (default) | – |
+| **Pengusaha** | ID akun tertaut ke sebuah toko (`userId`) | `lib/data/mock/vendor_mock.dart` |
+| **Admin** | ID akun ada di `adminUserIds` | `lib/data/mock/admin_mock.dart` |
+
+Akun proyek yang sudah ditautkan:
+
+| ID | Role | Toko |
+|----|------|------|
+| `72` | Pengusaha | Sewa Kamera Jaya (`vnd_001`) |
+| `73` | Pengusaha | Tenda & Outdoor (`vnd_002`) |
+| `75` | Pengusaha — menunggu verifikasi | TechRent (`vnd_003`) → tertahan di `/vendor/pending` |
+| `76` | Pengusaha | Roda Bebas Rental (`vnd_004`) |
+| `78` | Admin | – |
+
+> **Email & password tidak ditulis di repo.** Minta ke anggota tim, atau daftar akun sendiri.
+
+**Menambah akun baru**
+1. Daftar lewat aplikasi → masuk → **Profil** → catat **ID Akun**.
+2. Pengusaha: isi `userId: '<ID>'` pada toko di `vendor_mock.dart`. Atau daftar toko dari menu
+   Profil → tunggu admin menyetujui di **Verifikasi Toko** → tekan **Cek Status**.
+3. Admin: tambahkan `'<ID>'` ke `adminUserIds` di `admin_mock.dart`.
+4. Hot restart, lalu login ulang.
+
+> Admin lokal tetap `customer` di API, jadi CRUD `/products` & `/categories` di server Mola ditolak.
+> Data contoh booking/sewa/chat di Hive memakai penyewa ID `16`.
 
 ---
 

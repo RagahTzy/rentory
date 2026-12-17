@@ -91,6 +91,31 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ],
                   const SizedBox(height: 16),
                   ListTile(
+                    leading: const Icon(AppIcons.calendarBlank),
+                    title: const Text('Booking Saya'),
+                    trailing: const Icon(AppIcons.caretRight),
+                    onTap: () => context.push('/my-bookings'),
+                  ),
+                  ListTile(
+                    leading: const Icon(AppIcons.bag),
+                    title: const Text('Sewa Saya'),
+                    trailing: const Icon(AppIcons.caretRight),
+                    onTap: () => context.push('/my-rentals'),
+                  ),
+                  ListTile(
+                    leading: const Icon(AppIcons.heart),
+                    title: const Text('Favorit'),
+                    trailing: const Icon(AppIcons.caretRight),
+                    onTap: () => context.push('/favorites'),
+                  ),
+                  ListTile(
+                    leading: const Icon(AppIcons.chatCircle),
+                    title: const Text('Chat'),
+                    trailing: const Icon(AppIcons.caretRight),
+                    onTap: () => context.push('/chat'),
+                  ),
+                  const Divider(),
+                  ListTile(
                     leading: const Icon(AppIcons.package),
                     title: const Text('Kelola Produk (API)'),
                     subtitle: const Text('CRUD produk Mola API'),

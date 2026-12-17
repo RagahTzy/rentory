@@ -12,6 +12,7 @@ import '../../data/models/payment.dart';
 import '../../data/models/review.dart';
 import '../../data/models/notification.dart';
 import '../../data/models/chat.dart';
+import 'platform_service.dart';
 
 class RentalHiveService {
   static const String _bookingBoxName = 'bookings';
@@ -93,7 +94,7 @@ class RentalHiveService {
     return _chatMessageBox!;
   }
 
-  /// Seed mock data from booking_mock.dart if boxes are empty
+  /// Isi data contoh (booking/sewa/pembayaran/review/notifikasi/chat) jika box masih kosong
   static Future<void> _seedMockDataIfEmpty() async {
     if (bookingBox.isEmpty) {
       final mockBookings = _createMockBookings();
@@ -392,6 +393,17 @@ class RentalHiveService {
     return ChatMessage.fromJson(Map<String, dynamic>.from(map));
   }
 
+  // ========== SEMUA DATA (admin) ==========
+
+  static Future<List<Booking>> getAllBookings() async =>
+      bookingBox.values.map(_mapToBooking).toList();
+
+  static Future<List<Rental>> getAllRentals() async =>
+      rentalBox.values.map(_mapToRental).toList();
+
+  static Future<List<Payment>> getAllPayments() async =>
+      paymentBox.values.map(_mapToPayment).toList();
+
   // ========== BOOKING OPERATIONS ==========
 
   static Future<List<Booking>> getBookingsByUser(String userId) async {
@@ -480,14 +492,19 @@ class RentalHiveService {
   }
 
   static Future<bool> isProductAvailable(String productId, DateTime start, DateTime end, {int qty = 1}) async {
-    // Note: Product stock check would need product service
-    // For now, just check booking overlaps
+    // Barang yang sedang diperbaiki (Maintenance toko) tidak bisa dibooking.
+    if (PlatformService.activeMaintenanceNow(productId) != null) return false;
     final productBookings = await getBookingsByProduct(productId);
     for (final booking in productBookings) {
-      if (booking.status == AppConstants.bookingDibatalkan) continue;
+      // Booking yang batal/ditolak tidak memblokir jadwal.
+      if (booking.status == AppConstants.bookingDibatalkan ||
+          booking.status == AppConstants.bookingDitolak) {
+        continue;
+      }
       final bookingStart = DateTime.parse(booking.startDate);
       final bookingEnd = DateTime.parse(booking.endDate);
-      if (start.isBefore(bookingEnd) && end.isAfter(bookingStart)) {
+      // Inklusif: sewa yang berakhir tgl 5 bentrok dengan sewa mulai tgl 5.
+      if (!start.isAfter(bookingEnd) && !end.isBefore(bookingStart)) {
         return false; // Overlap with existing booking
       }
     }
@@ -495,6 +512,14 @@ class RentalHiveService {
   }
 
   // ========== RENTAL OPERATIONS ==========
+
+  static Future<Rental?> getRentalByBooking(String bookingId) async {
+    for (final raw in rentalBox.values) {
+      final r = _mapToRental(raw);
+      if (r.bookingId == bookingId) return r;
+    }
+    return null;
+  }
 
   static Future<List<Rental>> getRentalsByUser(String userId) async {
     return rentalBox.values
@@ -653,6 +678,7 @@ class RentalHiveService {
   static Future<Payment> uploadProof({
     required String paymentId,
     required String proofUrl,
+    String? notes,
   }) async {
     final data = paymentBox.get(paymentId);
     if (data == null) throw Exception('Payment tidak ditemukan');
@@ -660,6 +686,7 @@ class RentalHiveService {
     final payment = _mapToPayment(data);
     final updated = payment.copyWith(
       proofUrl: proofUrl,
+      notes: (notes ?? '').trim().isEmpty ? payment.notes : notes!.trim(),
       status: AppConstants.payPending, // Menunggu verifikasi
     );
 
@@ -671,6 +698,7 @@ class RentalHiveService {
     required String paymentId,
     required bool approved,
     String? adminNotes,
+    String verifiedBy = 'admin',
   }) async {
     final data = paymentBox.get(paymentId);
     if (data == null) throw Exception('Payment tidak ditemukan');
@@ -679,20 +707,30 @@ class RentalHiveService {
     final updated = payment.copyWith(
       status: approved ? AppConstants.payVerified : AppConstants.payRejected,
       verifiedAt: DateTime.now().toIso8601String(),
-      verifiedBy: 'admin', // TODO: dari auth
+      verifiedBy: verifiedBy,
       notes: adminNotes ?? payment.notes,
     );
 
     await paymentBox.put(paymentId, updated.toJson());
 
-    // Jika DP verified dan rental aktif, update rental totalPaid
-    if (approved && payment.type == AppConstants.paymentDP && payment.rentalId != null) {
-      final rentalData = rentalBox.get(payment.rentalId!);
+    // Pembayaran (DP/pelunasan) yang disetujui menambah totalPaid di booking
+    // dan sewa. Dulu hanya DP ke sewa → booking tetap "belum bayar".
+    if (approved) {
+      final now = DateTime.now().toIso8601String();
+      final bookingData = payment.bookingId != null ? bookingBox.get(payment.bookingId!) : null;
+      if (bookingData != null) {
+        final booking = _mapToBooking(bookingData);
+        await bookingBox.put(booking.id, booking.copyWith(
+          totalPaid: booking.totalPaid + payment.amount,
+          updatedAt: now,
+        ).toJson());
+      }
+      final rentalData = payment.rentalId != null ? rentalBox.get(payment.rentalId!) : null;
       if (rentalData != null) {
         final rental = _mapToRental(rentalData);
-        await rentalBox.put(payment.rentalId!, rental.copyWith(
+        await rentalBox.put(rental.id, rental.copyWith(
           totalPaid: rental.totalPaid + payment.amount,
-          updatedAt: DateTime.now().toIso8601String(),
+          updatedAt: now,
         ).toJson());
       }
     }
@@ -701,7 +739,7 @@ class RentalHiveService {
   }
 
   static Future<Payment> createPayment({
-    required String rentalId,
+    String? rentalId,
     required String bookingId,
     required String userId,
     required String vendorId,
@@ -732,7 +770,8 @@ class RentalHiveService {
   static Future<List<Payment>> getPendingPayments({String? vendorId}) async {
     var payments = paymentBox.values
         .map(_mapToPayment)
-        .where((p) => p.status == AppConstants.payPending)
+        // Menunggu verifikasi = status pending DAN bukti sudah diupload.
+        .where((p) => p.status == AppConstants.payPending && (p.proofUrl ?? '').isNotEmpty)
         .toList();
     if (vendorId != null) {
       payments = payments.where((p) => p.vendorId == vendorId).toList();
@@ -753,6 +792,12 @@ class RentalHiveService {
   }
 
   // ========== REVIEW OPERATIONS ==========
+
+  static Future<List<Review>> getAllReviews() async => reviewBox.values.map(_mapToReview).toList()
+    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+  /// Hapus ulasan (moderasi admin).
+  static Future<void> deleteReview(String reviewId) async => reviewBox.delete(reviewId);
 
   static Future<List<Review>> getReviewsByVendor(String vendorId) async {
     return reviewBox.values
@@ -949,6 +994,17 @@ class RentalHiveService {
         final bTime = b.lastMessageAt != null ? DateTime.parse(b.lastMessageAt!) : DateTime.parse(b.createdAt);
         return bTime.compareTo(aTime);
       });
+  }
+
+  /// Nolkan hitungan belum dibaca untuk satu sisi percakapan.
+  static Future<void> markRoomRead(String chatKey, {required bool asParticipant1}) async {
+    final data = chatRoomBox.get(chatKey);
+    if (data == null) return;
+    final room = _mapToChatRoom(data);
+    await chatRoomBox.put(
+      chatKey,
+      (asParticipant1 ? room.copyWith(unreadCount1: 0) : room.copyWith(unreadCount2: 0)).toJson(),
+    );
   }
 
   static Future<List<ChatMessage>> getMessages(String chatKey, {int limit = 50}) async {

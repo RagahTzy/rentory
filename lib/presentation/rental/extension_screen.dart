@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
-import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/vendor_service.dart';
 import '../../data/models/rental.dart';
-import '../../data/models/vendor.dart';
 import '../../data/services/booking_service.dart';
 import 'rental_providers.dart';
+import '../booking/booking_providers.dart';
+import '../shared/product_image.dart';
+import '../shared/product_name.dart';
 
 class ExtensionScreen extends ConsumerStatefulWidget {
   final String rentalId;
@@ -56,7 +57,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
 
   Widget _buildExtensionForm(BuildContext context, Rental rental) {
     final theme = Theme.of(context);
-    final vendor = getVendorById(rental.vendorId);
+    final vendor = VendorService.vendorById(rental.vendorId);
     final currentEndDate = DateTime.parse(rental.endDate);
     final additionalDays = _newEndDate != null ? _newEndDate!.difference(currentEndDate).inDays : 0;
     final dailyRate = rental.subtotal ~/ rental.durationDays ~/ rental.qty;
@@ -76,18 +77,14 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
                 children: [
                   Row(
                     children: [
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: theme.colorScheme.primaryContainer,
-                        child: Icon(AppIcons.package, color: theme.colorScheme.primary),
-                      ),
+                      ProductThumb(rental.productId),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('Sewa #${rental.id}', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
-                            Text('Perpanjangan Sewa', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                            ProductName(rental.productId, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                           ],
                         ),
                       ),
@@ -283,17 +280,24 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
         );
       }
 
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Perpanjangan diajukan! Menunggu konfirmasi.')),
-      );
-      context.pop();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal: $e')));
       }
+      return;
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+    // Navigasi di luar try: kegagalan pop tidak boleh tampil sebagai "Gagal".
+    invalidateBookingData(ref);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Perpanjangan diajukan! Menunggu konfirmasi.')),
+    );
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/rental/${widget.rentalId}');
     }
   }
 }

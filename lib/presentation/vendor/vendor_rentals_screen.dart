@@ -6,11 +6,11 @@ import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/auth/auth_state.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/providers/vendor_providers.dart';
 import '../../data/models/rental.dart';
-import '../../data/models/vendor.dart';
-import '../../data/services/booking_service.dart';
 import '../rental/rental_providers.dart';
+import '../shared/product_name.dart';
+import '../shared/product_image.dart';
 
 class VendorRentalsScreen extends ConsumerWidget {
   const VendorRentalsScreen({super.key});
@@ -22,13 +22,6 @@ class VendorRentalsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Transaksi Sewa'),
-        actions: [
-          IconButton(
-            icon: const Icon(AppIcons.filter),
-            tooltip: 'Filter',
-            onPressed: () => _showFilterDialog(context, ref),
-          ),
-        ],
       ),
       body: _buildBody(authState, ref),
     );
@@ -37,7 +30,10 @@ class VendorRentalsScreen extends ConsumerWidget {
   Widget _buildBody(AuthState authState, WidgetRef ref) {
     return authState.maybeWhen(
       authenticated: (user, profile) {
-        final vendor = getVendorByUserId(user.id);
+        // Toko milik user login (Hive dulu, lalu vendor_mock), bukan mock langsung.
+        final vendorAsync = ref.watch(currentVendorProvider);
+        if (!vendorAsync.hasValue) return const Center(child: CircularProgressIndicator());
+        final vendor = vendorAsync.value;
         if (vendor == null) {
           return const Center(child: Text('Toko tidak ditemukan'));
         }
@@ -81,9 +77,6 @@ class VendorRentalsScreen extends ConsumerWidget {
     );
   }
 
-  void _showFilterDialog(BuildContext context, WidgetRef ref) {
-    // TODO: Implement filter dialog
-  }
 }
 
 class _RentalsList extends StatelessWidget {
@@ -193,17 +186,13 @@ class _RentalCard extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  child: Icon(AppIcons.package, color: theme.colorScheme.primary),
-                ),
+                ProductThumb(rental.productId),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Produk ID: ${rental.productId}', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
+                      ProductName(rental.productId, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
                       Text('Qty: ${rental.qty} • ${days} hari', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
                     ],
                   ),
@@ -218,15 +207,21 @@ class _RentalCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            // Wrap: info pengambilan turun baris di HP kecil (dulu overflow 29–104 px).
+            Wrap(
+              spacing: 16,
+              runSpacing: 4,
               children: [
-                Icon(AppIcons.calendar, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
-                const SizedBox(width: 8),
-                Text('${formatDate(startDate)} - ${formatDate(endDate)}', style: theme.textTheme.bodyMedium),
-                const SizedBox(width: 16),
-                Icon(rental.pickupOption == AppConstants.opsiDiantar ? AppIcons.truck : AppIcons.package, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
-                const SizedBox(width: 8),
-                Text(rental.pickupOption == AppConstants.opsiDiantar ? 'Diantar' : 'Ambil di Toko', style: theme.textTheme.bodyMedium),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(AppIcons.calendar, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text('${formatDate(startDate)} - ${formatDate(endDate)}', style: theme.textTheme.bodyMedium)),
+                ]),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(rental.pickupOption == AppConstants.opsiDiantar ? AppIcons.truck : AppIcons.package, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
+                  const SizedBox(width: 8),
+                  Text(rental.pickupOption == AppConstants.opsiDiantar ? 'Diantar' : 'Ambil di Toko', style: theme.textTheme.bodyMedium),
+                ]),
               ],
             ),
             if (rental.notes != null && rental.notes!.isNotEmpty) ...[

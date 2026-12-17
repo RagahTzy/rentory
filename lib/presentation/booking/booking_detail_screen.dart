@@ -5,8 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/booking_mock.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../core/auth/auth_state.dart';
+import '../../data/services/booking_service.dart';
+import '../../data/services/vendor_service.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/vendor.dart';
 import 'booking_providers.dart';
@@ -53,7 +54,7 @@ class _BookingDetailContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final vendor = getVendorById(booking.vendorId);
+    final vendor = VendorService.vendorById(booking.vendorId);
     final statusColor = _getStatusColor(booking.status, context);
     final statusLabel = _getStatusLabel(booking.status);
     final days = DateTime.parse(booking.endDate).difference(DateTime.parse(booking.startDate)).inDays + 1;
@@ -234,11 +235,14 @@ class _DetailRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 20, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
           const SizedBox(width: 12),
           Expanded(child: Text(label, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600) : theme.textTheme.bodyMedium)),
-          Text(value, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary) : theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
+          const SizedBox(width: 12),
+          // Nilai panjang (mis. periode tanggal) turun baris, tidak overflow.
+          Expanded(child: Text(value, textAlign: TextAlign.end, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary) : theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500))),
         ],
       ),
     );
@@ -260,7 +264,12 @@ class _InfoItem extends StatelessWidget {
         Icon(icon, size: 20, color: theme.colorScheme.primary),
         const SizedBox(height: 4),
         Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
-        Text(value, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center),
+        // Nilai satu kata (jam "07:00-23:00", no. HP) dikecilkan agar muat satu
+        // baris; dulu dipotong di tengah ("23:0│0"). Yang berspasi boleh turun baris.
+        if (value.contains(' '))
+          Text(value, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center)
+        else
+          FittedBox(fit: BoxFit.scaleDown, child: Text(value, maxLines: 1, softWrap: false, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500))),
       ],
     );
   }
@@ -273,8 +282,14 @@ class _BookingActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final canCancel = booking.canCancel;
-    final canPayDP = booking.canPayDP;
+    // Batalkan & Bayar DP hanya untuk penyewa pemilik booking; pemilik toko
+    // juga membuka layar ini dari Kelola Booking.
+    final isRenter = ref.watch(authStateProvider).maybeWhen(
+      authenticated: (user, _) => user.id == booking.userId,
+      orElse: () => false,
+    );
+    final canCancel = isRenter && booking.canCancel;
+    final canPayDP = isRenter && booking.canPayDP;
 
     if (!canCancel && !canPayDP) return const SizedBox.shrink();
 
@@ -331,20 +346,13 @@ class _BookingActions extends ConsumerWidget {
     if (confirmed != true) return;
 
     try {
-      final bookingIndex = mockBookings.indexWhere((b) => b.id == booking.id);
-      if (bookingIndex != -1) {
-        final updatedBooking = mockBookings[bookingIndex].copyWith(
-          status: AppConstants.bookingDibatalkan,
-          updatedAt: DateTime.now().toIso8601String(),
-        );
-        mockBookings[bookingIndex] = updatedBooking;
-      }
+      // Disimpan ke Hive (dulu hanya mengubah list mock di memori).
+      await BookingService.cancelBooking(booking.id);
+      invalidateBookingData(ref);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Booking ${booking.id} dibatalkan')),
       );
-      ref.invalidate(bookingDetailProvider(booking.id));
-      ref.invalidate(myBookingsProvider);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

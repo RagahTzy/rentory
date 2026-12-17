@@ -79,19 +79,35 @@ abstract final class AppIcons {
     static const IconData x = IconData(0xe4f6, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
 
     // Tambahan untuk Payment/Receipt
-      static const IconData download = IconData(0xe1fc, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-      static const IconData printer = IconData(0xe3c4, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+      static const IconData download = IconData(0xe20a, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+      static const IconData printer = IconData(0xe3dc, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
 
       // Tambahan untuk Vendor Dashboard
-        static const IconData threeDots = IconData(0xe3f2, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-        static const IconData trash = IconData(0xe20a, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+        static const IconData threeDots = IconData(0xe1fe, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+        static const IconData trash = IconData(0xe4a6, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
         static const IconData filter = IconData(0xe266, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
   
         // Tambahan untuk Store Profile
-            static const IconData save = IconData(0xe3ec, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-            static const IconData camera = IconData(0xe2ca, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+            static const IconData save = IconData(0xe248, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+            static const IconData camera = IconData(0xe10e, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
 
             // Tambahan untuk Review/Rating
-            static const IconData starFill = IconData(0xe468, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-            static const IconData starHalf = IconData(0xe469, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-          }
+            // Bintang penuh/setengah = font PhosphorFill (codepoint dari phosphor_icons_fill.dart).
+            // Dulu 0xe468/0xe469 (tidak ada di font) → kotak kosong & build release web gagal.
+            static const IconData starFill = IconData(0xe46a, fontFamily: 'PhosphorFill', fontPackage: _fontPackage);
+            static const IconData starHalf = IconData(0xe70a, fontFamily: 'PhosphorFill', fontPackage: _fontPackage, matchTextDirection: true);
+          
+  // Tambahan Phase 6–7 (chat, moderasi, sengketa, laporan, favorit).
+  static const IconData paperPlaneRight = IconData(0xe396, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+  static const IconData prohibit = IconData(0xe3de, fontFamily: _fontFamily, fontPackage: _fontPackage);
+  static const IconData scales = IconData(0xe750, fontFamily: _fontFamily, fontPackage: _fontPackage);
+  static const IconData arrowsLeftRight = IconData(0xe0a0, fontFamily: _fontFamily, fontPackage: _fontPackage);
+  static const IconData filePdf = IconData(0xe702, fontFamily: _fontFamily, fontPackage: _fontPackage);
+  static const IconData trendUp = IconData(0xe4ae, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+  static const IconData flag = IconData(0xe244, fontFamily: _fontFamily, fontPackage: _fontPackage);
+  static const IconData chatTeardropText = IconData(0xe178, fontFamily: _fontFamily, fontPackage: _fontPackage);
+  static const IconData chatsCircle = IconData(0xe17e, fontFamily: _fontFamily, fontPackage: _fontPackage);
+  static const IconData arrowRight = IconData(0xe06c, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+  static const IconData sealCheck = IconData(0xe606, fontFamily: _fontFamily, fontPackage: _fontPackage);
+  static const IconData heartFill = IconData(0xe2a8, fontFamily: 'PhosphorFill', fontPackage: _fontPackage);
+}

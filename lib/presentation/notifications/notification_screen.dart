@@ -23,7 +23,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
     final authState = ref.watch(authStateProvider);
     final userId = authState.maybeWhen(
       authenticated: (user, _) => user.id,
-      orElse: () => '16',
+      orElse: () => '', // belum login: bukan data siapa pun (dulu jatuh ke user '16')
     );
 
     final notificationsAsync = ref.watch(notificationsByUserProvider(userId));
@@ -37,10 +37,11 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
               final unreadCountAsync = ref.watch(unreadNotificationsProvider(userId));
               return unreadCountAsync.when(
                 data: (count) => count > 0
-                    ? TextButton.icon(
+                    // Ikon + tooltip: teks panjang dulu mendesak judul (overflow 33 px).
+                    ? IconButton(
                         onPressed: _isLoading ? null : _markAllAsRead,
-                        icon: const Icon(AppIcons.checkCircle, size: 18),
-                        label: const Text('Tandai Semua Dibaca'),
+                        icon: const Icon(AppIcons.checkCircle),
+                        tooltip: 'Tandai Semua Dibaca',
                       )
                     : const SizedBox.shrink(),
                 loading: () => const SizedBox.shrink(),
@@ -89,7 +90,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
     final authState = ref.read(authStateProvider);
     final userId = authState.maybeWhen(
       authenticated: (user, _) => user.id,
-      orElse: () => '16',
+      orElse: () => '', // belum login: bukan data siapa pun (dulu jatuh ke user '16')
     );
 
     setState(() => _isLoading = true);
@@ -138,6 +139,9 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
         break;
       case 'review':
         context.push('/review/product/$referenceId'); // or vendor
+        break;
+      case 'route': // referenceId = path tujuan (notifikasi untuk toko/admin)
+        context.push(referenceId);
         break;
     }
   }

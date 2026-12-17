@@ -4,12 +4,14 @@ import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/booking_mock.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/payment.dart';
 import '../../data/providers/payment_providers.dart';
+import '../../data/services/booking_service.dart';
+import '../../data/services/payment_service.dart';
 import '../booking/booking_providers.dart';
 import '../rental/rental_providers.dart';
+import '../shared/photo_view.dart';
 
 class PaymentScreen extends ConsumerWidget {
   final String? rentalId;
@@ -100,7 +102,7 @@ class _BookingPaymentContent extends ConsumerWidget {
                 const SizedBox(height: 24),
                 if (booking.canPayDP)
                   FilledButton.icon(
-                    onPressed: () => context.push('/payment/booking/$bookingId/upload-proof/${generatePaymentId()}'),
+                    onPressed: () => _startPayment(context, ref, booking, AppConstants.paymentDP, booking.depositAmount),
                     icon: const Icon(AppIcons.currencyCircleDollar),
                     label: const Text('Bayar DP Sekarang'),
                     style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
@@ -108,7 +110,7 @@ class _BookingPaymentContent extends ConsumerWidget {
                 if (booking.canPayFull) ...[
                   const SizedBox(height: 12),
                   FilledButton.icon(
-                    onPressed: () => context.push('/payment/booking/$bookingId/upload-proof/${generatePaymentId()}?type=pelunasan'),
+                    onPressed: () => _startPayment(context, ref, booking, AppConstants.paymentPelunasan, remaining),
                     icon: const Icon(AppIcons.currencyCircleDollar),
                     label: const Text('Bayar Pelunasan'),
                     style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
@@ -120,6 +122,31 @@ class _BookingPaymentContent extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  /// Buat data pembayaran dulu (dulu hanya ID acak ke route yang tidak ada),
+  /// lalu buka layar upload bukti. Pembayaran yang belum ada buktinya tidak
+  /// muncul di daftar verifikasi toko.
+  Future<void> _startPayment(BuildContext context, WidgetRef ref, Booking booking, String type, int amount) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final existing = payments.where((p) => p.type == type && p.isPending).toList();
+      final payment = existing.isNotEmpty
+          ? existing.first
+          : await PaymentService.createPayment(
+              rentalId: (await BookingService.getRentalByBooking(booking.id))?.id,
+              bookingId: booking.id,
+              userId: booking.userId,
+              vendorId: booking.vendorId,
+              type: type,
+              amount: amount,
+            );
+      invalidateBookingData(ref);
+      if (!context.mounted) return;
+      context.push('/payment/${booking.id}/upload-proof/${payment.id}');
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Gagal memulai pembayaran: $e')));
+    }
   }
 }
 
@@ -195,7 +222,14 @@ class _PaymentListItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final isDP = payment.type == AppConstants.paymentDP;
+    final (typeLabel, typeColor) = switch (payment.type) {
+      AppConstants.paymentDP => ('DP', Colors.blue),
+      AppConstants.paymentPelunasan => ('PELUNASAN', Colors.purple),
+      AppConstants.paymentDenda => ('DENDA', Colors.red),
+      AppConstants.paymentDepositKembali => ('DEPOSIT KEMBALI', Colors.teal),
+      _ => (payment.type.toUpperCase(), Colors.blueGrey),
+    };
+    final ref0 = payment.rentalId ?? payment.bookingId ?? '-';
 
     Color statusColor;
     String statusLabel;
@@ -230,20 +264,26 @@ class _PaymentListItem extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Wrap: label tipe + status turun baris di HP sempit (dulu Row + Spacer).
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: isDP ? Colors.blue.withValues(alpha: 0.1) : Colors.purple.withValues(alpha: 0.1),
+                    color: typeColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    isDP ? 'DP' : 'PELUNASAN',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: isDP ? Colors.blue : Colors.purple),
+                    typeLabel,
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: typeColor),
                   ),
                 ),
-                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
@@ -259,7 +299,10 @@ class _PaymentListItem extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const Spacer(),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
                 Text(formatCurrency(payment.amount), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary)),
               ],
             ),
@@ -284,26 +327,33 @@ class _PaymentListItem extends ConsumerWidget {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.network(
-                    payment.proofUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(AppIcons.image, size: 32, color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
-                          const SizedBox(height: 8),
-                          Text('Gagal memuat bukti', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
-                        ],
-                      ),
-                    ),
-                  ),
+                  child: PhotoView(payment.proofUrl!),
                 ),
               ),
             ] else ...[
               const SizedBox(height: 12),
               Text('Belum ada bukti transfer', style: theme.textTheme.bodySmall?.copyWith(color: Colors.orange)),
+            ],
+            if (payment.status == AppConstants.payVerified) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => context.push('/payment/$ref0/receipt/${payment.id}'),
+                  icon: const Icon(AppIcons.receipt, size: 18),
+                  label: const Text('Lihat Struk'),
+                ),
+              ),
+            ] else if (payment.status == AppConstants.payPending && payment.proofUrl == null && payment.bookingId != null) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => context.push('/payment/${payment.bookingId}/upload-proof/${payment.id}'),
+                  icon: const Icon(AppIcons.upload, size: 18),
+                  label: const Text('Upload Bukti Transfer'),
+                ),
+              ),
             ],
           ],
         ),

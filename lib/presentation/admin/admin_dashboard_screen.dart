@@ -3,28 +3,58 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
-import '../../core/auth/auth_state.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/vendor_mock.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/payment.dart';
 import '../../data/models/vendor.dart';
+import '../../data/services/platform_service.dart';
 import '../../data/services/rental_hive_service.dart';
+import '../../data/services/vendor_service.dart';
+import '../shared/app_bar_actions.dart';
+
+/// Data ringkasan admin: semua toko (vendor_mock + Hive) dan semua
+/// booking/sewa/pembayaran dari Hive. Dulu semua getter mengembalikan [] →
+/// dashboard selalu 0.
+typedef AdminOverview = ({
+  List<Vendor> vendors,
+  List<Booking> bookings,
+  List<Rental> rentals,
+  List<Payment> payments,
+});
+
+final adminOverviewProvider = FutureProvider.autoDispose<AdminOverview>((ref) async {
+  final vendors = await VendorService.allVendors();
+  final bookings = await RentalHiveService.getAllBookings()
+    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  final rentals = await RentalHiveService.getAllRentals();
+  final payments = await RentalHiveService.getAllPayments()
+    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  return (vendors: vendors, bookings: bookings, rentals: rentals, payments: payments);
+});
 
 class AdminDashboardScreen extends ConsumerWidget {
   const AdminDashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authState = ref.watch(authStateProvider);
-    
-    // Mock data for admin stats
-    final vendors = getAllVendors();
-    final bookings = getAllBookings();
-    final rentals = getAllRentals();
-    final payments = getAllPayments();
+    final overviewAsync = ref.watch(adminOverviewProvider);
+    final overview = overviewAsync.value;
+    if (overview == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Admin Dashboard')),
+        body: Center(
+          child: overviewAsync.hasError
+              ? Text('Gagal memuat data: ${overviewAsync.error}')
+              : const CircularProgressIndicator(),
+        ),
+      );
+    }
+    final vendors = overview.vendors;
+    final bookings = overview.bookings;
+    final rentals = overview.rentals;
+    final payments = overview.payments;
 
     final totalVendors = vendors.length;
     final activeVendors = vendors.where((v) => v.statusVerifikasi == AppConstants.statusAktif).length;
@@ -32,21 +62,25 @@ class AdminDashboardScreen extends ConsumerWidget {
     final rejectedVendors = vendors.where((v) => v.statusVerifikasi == AppConstants.statusDitolak).length;
 
     final totalBookings = bookings.length;
-    final pendingBookings = bookings.where((b) => b.status == AppConstants.bookingMenunggu).length;
-    final confirmedBookings = bookings.where((b) => b.status == AppConstants.bookingDikonfirmasi).length;
-    final cancelledBookings = bookings.where((b) => b.status == AppConstants.bookingDibatalkan).length;
 
     final activeRentals = rentals.where((r) => r.status == AppConstants.rentalAktif).length;
-    final completedRentals = rentals.where((r) => r.status == AppConstants.rentalSelesai).length;
 
     final totalRevenue = payments.where((p) => p.status == AppConstants.payVerified).fold<int>(0, (sum, p) => sum + p.amount);
-    final pendingRevenue = payments.where((p) => p.status == AppConstants.payPending).fold<int>(0, (sum, p) => sum + p.amount);
     final thisMonthRevenue = _calculateThisMonthRevenue(payments);
+    final openDisputes =
+        PlatformService.allDisputesNow().where((d) => d.status != 'selesai').length;
+    // Kembali dari sub-layar → muat ulang angka (verifikasi/sengketa bisa berubah).
+    Future<void> open(String path) async {
+      await context.push(path);
+      ref.invalidate(adminOverviewProvider);
+    }
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Admin Dashboard'),
         actions: [
+          // Laporan masalah dari penyewa/toko masuk sebagai notifikasi admin.
+          const NotificationAction(),
           IconButton(
             icon: const Icon(AppIcons.user),
             tooltip: 'Profil',
@@ -55,9 +89,7 @@ class AdminDashboardScreen extends ConsumerWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {
-          // Refresh data
-        },
+        onRefresh: () => ref.refresh(adminOverviewProvider.future),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
@@ -86,12 +118,11 @@ class AdminDashboardScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               _AdminActionGrid(
                 actions: [
-                  _AdminActionItem('Verifikasi Pengusaha', AppIcons.userCheck, Colors.orange, () => context.push('/admin/vendor-verification')),
-                  _AdminActionItem('Moderasi Produk', AppIcons.shield, Colors.blue, () => context.push('/admin/moderation')),
-                  _AdminActionItem('Kelola Kategori', AppIcons.tag, Colors.purple, () => context.push('/admin/categories')),
-                  _AdminActionItem('Sengketa', AppIcons.warning, Colors.red, () => context.push('/admin/disputes')),
-                  _AdminActionItem('Laporan Platform', AppIcons.chartBar, Colors.indigo, () {}),
-                  _AdminActionItem('Pengaturan', AppIcons.gear, Colors.grey, () {}),
+                  _AdminActionItem('Verifikasi Pengusaha', AppIcons.userCheck, Colors.orange, () => open('/admin/vendor-verification'),
+                      badge: pendingVendors),
+                  _AdminActionItem('Moderasi Produk', AppIcons.shield, Colors.blue, () => open('/admin/moderation')),
+                  _AdminActionItem('Kelola Kategori', AppIcons.tag, Colors.purple, () => open('/admin/categories')),
+                  _AdminActionItem('Sengketa', AppIcons.scales, Colors.red, () => open('/admin/disputes'), badge: openDisputes),
                 ],
               ),
               const SizedBox(height: 24),
@@ -193,7 +224,9 @@ class _AdminActionItem {
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
-  _AdminActionItem(this.label, this.icon, this.color, this.onTap);
+  /// Jumlah yang perlu ditindak (0 = tanpa badge).
+  final int badge;
+  _AdminActionItem(this.label, this.icon, this.color, this.onTap, {this.badge = 0});
 }
 
 class _AdminActionGrid extends StatelessWidget {
@@ -235,10 +268,14 @@ class _AdminActionCard extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: action.color.withValues(alpha: 0.1),
-                child: Icon(action.icon, size: 28, color: action.color),
+              Badge(
+                isLabelVisible: action.badge > 0,
+                label: Text('${action.badge}'),
+                child: CircleAvatar(
+                  radius: 28,
+                  backgroundColor: action.color.withValues(alpha: 0.1),
+                  child: Icon(action.icon, size: 28, color: action.color),
+                ),
               ),
               const SizedBox(height: 12),
               Text(
@@ -282,22 +319,10 @@ class _RecentAdminActivity extends StatelessWidget {
         ),
         title: Text(v.namaToko),
         subtitle: Text('${v.alamat}, ${v.kota} • ${formatDateTime(DateTime.parse(v.createdAt))}'),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextButton.icon(
-              onPressed: () {},
-              icon: Icon(AppIcons.x, size: 16, color: Colors.red),
-              label: Text('Tolak', style: TextStyle(color: Colors.red)),
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
-            ),
-            FilledButton.icon(
-              onPressed: () {},
-              icon: Icon(AppIcons.check, size: 16),
-              label: const Text('Setujui'),
-            ),
-          ],
-        ),
+        // Dulu dua tombol Tolak/Setujui yang tidak berbuat apa-apa (dan
+        // terlalu lebar untuk HP). Keputusan diambil di layar verifikasi.
+        trailing: const Icon(AppIcons.caretRight),
+        onTap: () => context.push('/admin/vendor-verification'),
       ),
     )).toList();
 
@@ -312,7 +337,6 @@ class _RecentAdminActivity extends StatelessWidget {
         title: Text('Booking ${b.id}'),
         subtitle: Text('${_getStatusLabel(b.status)} • ${formatDateTime(DateTime.parse(b.createdAt))}'),
         trailing: Text(formatCurrency(b.depositAmount), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-        onTap: () {},
       ),
     )).toList();
 
@@ -327,26 +351,25 @@ class _RecentAdminActivity extends StatelessWidget {
         title: Text('Pembayaran ${p.id}'),
         subtitle: Text('${p.type == AppConstants.paymentDP ? 'DP' : 'Pelunasan'} • ${formatDateTime(DateTime.parse(p.createdAt))}'),
         trailing: Text(formatCurrency(p.amount), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.primary)),
-        onTap: () {},
       ),
     )).toList();
 
     return Column(
       children: [
         if (recentVendors.isNotEmpty) ...[
-          _SectionHeader(title: 'Pengusaha Menunggu Verifikasi', count: recentVendors.length, onTap: () {}),
+          _SectionHeader(title: 'Pengusaha Menunggu Verifikasi', count: recentVendors.length, onTap: () => context.push('/admin/vendor-verification')),
           const SizedBox(height: 12),
           ...vendorCards,
           const SizedBox(height: 16),
         ],
         if (recentBookings.isNotEmpty) ...[
-          _SectionHeader(title: 'Booking Terbaru', count: recentBookings.length, onTap: () {}),
+          _SectionHeader(title: 'Booking Terbaru', count: recentBookings.length),
           const SizedBox(height: 12),
           ...bookingCards,
           const SizedBox(height: 16),
         ],
         if (recentPayments.isNotEmpty) ...[
-          _SectionHeader(title: 'Pembayaran Menunggu Verifikasi', count: recentPayments.length, onTap: () {}),
+          _SectionHeader(title: 'Pembayaran Menunggu Verifikasi', count: recentPayments.length),
           const SizedBox(height: 12),
           ...paymentCards,
         ],
@@ -358,7 +381,8 @@ class _RecentAdminActivity extends StatelessWidget {
     switch (status) {
       case AppConstants.bookingMenunggu: return Colors.orange;
       case AppConstants.bookingDikonfirmasi: return Colors.blue;
-      case AppConstants.bookingDibatalkan: return Colors.red;
+      case AppConstants.bookingDibatalkan:
+      case AppConstants.bookingDitolak: return Colors.red;
       default: return Colors.grey;
     }
   }
@@ -367,7 +391,8 @@ class _RecentAdminActivity extends StatelessWidget {
     switch (status) {
       case AppConstants.bookingMenunggu: return AppIcons.clock;
       case AppConstants.bookingDikonfirmasi: return AppIcons.checkCircle;
-      case AppConstants.bookingDibatalkan: return AppIcons.x;
+      case AppConstants.bookingDibatalkan:
+      case AppConstants.bookingDitolak: return AppIcons.x;
       default: return AppIcons.info;
     }
   }
@@ -377,6 +402,7 @@ class _RecentAdminActivity extends StatelessWidget {
       case AppConstants.bookingMenunggu: return 'Menunggu';
       case AppConstants.bookingDikonfirmasi: return 'Dikonfirmasi';
       case AppConstants.bookingDibatalkan: return 'Dibatalkan';
+      case AppConstants.bookingDitolak: return 'Ditolak';
       default: return status;
     }
   }
@@ -461,33 +487,4 @@ class _SectionHeader extends StatelessWidget {
       ],
     );
   }
-}
-
-// Helper: Mock data getters (replace with real API calls later)
-List<Vendor> getAllVendors() => getAllVendorsMock();
-List<Booking> getAllBookings() => getAllBookingsMock();
-List<Rental> getAllRentals() => getAllRentalsMock();
-List<Payment> getAllPayments() => getAllPaymentsMock();
-
-List<Vendor> getAllVendorsMock() {
-  // Return from vendor_mock.dart
-  return getAllVendorsFromMock();
-}
-
-List<Booking> getAllBookingsMock() {
-  // Return from rental_hive_service or booking_mock
-  return [];
-}
-
-List<Rental> getAllRentalsMock() {
-  return [];
-}
-
-List<Payment> getAllPaymentsMock() {
-  return [];
-}
-
-List<Vendor> getAllVendorsFromMock() {
-  // Import from vendor_mock.dart
-  return [];
 }

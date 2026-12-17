@@ -7,6 +7,7 @@ import 'core/theme/app_theme.dart';
 import 'core/routing/app_router.dart';
 import 'data/services/vendor_service.dart';
 import 'data/services/rental_hive_service.dart';
+import 'data/services/platform_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +24,9 @@ void main() async {
     
     // Open rental boxes (booking, rental, payment)
     await RentalHiveService.initBoxes();
+
+    // Data pelengkap: sengketa, maintenance, moderasi, favorit, dll.
+    await PlatformService.openBox();
 
     // Initialize date formatting (Indonesian locale)
     await initializeDateFormatting('id_ID', null);

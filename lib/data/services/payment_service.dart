@@ -3,7 +3,12 @@
 // Payment service using Hive persistent storage (rental_hive_service.dart).
 // Mola API tidak punya endpoint pembayaran, jadi pakai local storage Hive.
 
+import 'dart:convert';
+
 import 'rental_hive_service.dart';
+import 'app_notify.dart';
+import 'vendor_service.dart';
+import '../../core/utils/format_utils.dart';
 import '../../data/models/payment.dart';
 
 class PaymentService {
@@ -36,11 +41,21 @@ class PaymentService {
   static Future<Payment> uploadProof({
     required String paymentId,
     required String proofUrl,
+    String? notes,
   }) async {
-    return RentalHiveService.uploadProof(
+    final payment = await RentalHiveService.uploadProof(
       paymentId: paymentId,
       proofUrl: proofUrl,
+      notes: notes,
     );
+    await AppNotify.vendorOwner(
+      payment.vendorId,
+      title: 'Bukti transfer masuk',
+      body: 'Pembayaran ${payment.type.toUpperCase()} ${formatCurrency(payment.amount)} menunggu verifikasimu.',
+      type: 'payment_pending',
+      route: '/vendor/payments',
+    );
+    return payment;
   }
 
   // Verifikasi pembayaran (Admin only)
@@ -48,17 +63,30 @@ class PaymentService {
     required String paymentId,
     required bool approved,
     String? adminNotes,
+    String verifiedBy = 'admin',
   }) async {
-    return RentalHiveService.verifyPayment(
+    final payment = await RentalHiveService.verifyPayment(
       paymentId: paymentId,
       approved: approved,
       adminNotes: adminNotes,
+      verifiedBy: verifiedBy,
     );
+    await AppNotify.user(
+      payment.userId,
+      title: approved ? 'Pembayaran diterima' : 'Pembayaran ditolak',
+      body: approved
+          ? 'Pembayaran ${payment.type.toUpperCase()} ${formatCurrency(payment.amount)} sudah diverifikasi toko.'
+          : 'Bukti pembayaranmu ditolak: ${adminNotes ?? '-'}. Silakan upload ulang.',
+      type: approved ? 'payment_verified' : 'payment_rejected',
+      referenceId: payment.bookingId,
+      referenceType: payment.bookingId == null ? null : 'booking',
+    );
+    return payment;
   }
 
   // Create payment record (manual/admin)
   static Future<Payment> createPayment({
-    required String rentalId,
+    String? rentalId,
     required String bookingId,
     required String userId,
     required String vendorId,
@@ -84,6 +112,14 @@ class PaymentService {
 
   // Generate struk (return data untuk PDF)
   static Map<String, dynamic> generateReceiptData(Payment payment) {
-    return RentalHiveService.generateReceiptData(payment);
+    // Toko (nama, alamat, rekening) ikut di struk — dulu tidak pernah diisi.
+    return {
+      ...RentalHiveService.generateReceiptData(payment),
+      // jsonEncode → map murni (toJson Vendor masih menyimpan objek BankAccount).
+      'vendor': switch (VendorService.vendorById(payment.vendorId)) {
+        final v? => jsonDecode(jsonEncode(v)) as Map<String, dynamic>,
+        null => null,
+      },
+    };
   }
 }

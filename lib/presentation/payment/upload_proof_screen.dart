@@ -1,5 +1,4 @@
 // lib/presentation/payment/upload_proof_screen.dart
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,10 +10,8 @@ import '../../core/utils/format_utils.dart';
 import '../../data/models/payment.dart';
 import '../../data/providers/payment_providers.dart';
 import '../../data/services/payment_service.dart';
-
-final uploadProofProvider = FutureProvider.family<Payment, ({String paymentId, String proofUrl})>(
-  (ref, params) async => PaymentService.uploadProof(paymentId: params.paymentId, proofUrl: params.proofUrl),
-);
+import '../booking/booking_providers.dart';
+import '../shared/photo_view.dart';
 
 class UploadProofScreen extends ConsumerStatefulWidget {
   final String rentalId;
@@ -29,15 +26,14 @@ class _UploadProofScreenState extends ConsumerState<UploadProofScreen> {
   final ImagePicker _picker = ImagePicker();
   XFile? _proofPhoto;
   bool _isLoading = false;
+  // Hasil upload di sesi ini. Dulu layar me-watch provider upload di build →
+  // begitu dibuka langsung "mengupload" bukti kosong dan menampilkan sukses.
+  Payment? _uploaded;
   String? _notes;
 
   @override
   Widget build(BuildContext context) {
     final paymentAsync = ref.watch(paymentDetailProvider(widget.paymentId));
-    final uploadAsync = ref.watch(uploadProofProvider((
-      paymentId: widget.paymentId,
-      proofUrl: _proofPhoto?.path ?? '',
-    )));
 
     return Scaffold(
       appBar: AppBar(title: const Text('Upload Bukti Pembayaran')),
@@ -59,13 +55,13 @@ class _UploadProofScreenState extends ConsumerState<UploadProofScreen> {
               ),
             );
           }
-          return _buildUploadForm(context, payment, uploadAsync);
+          return _buildUploadForm(context, payment);
         },
       ),
     );
   }
 
-  Widget _buildUploadForm(BuildContext context, Payment payment, AsyncValue<Payment> uploadAsync) {
+  Widget _buildUploadForm(BuildContext context, Payment payment) {
     final theme = Theme.of(context);
     final isDP = payment.type == AppConstants.paymentDP;
     final isPelunasan = payment.type == AppConstants.paymentPelunasan;
@@ -146,7 +142,7 @@ class _UploadProofScreenState extends ConsumerState<UploadProofScreen> {
               child: _proofPhoto != null
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      child: Image.file(File(_proofPhoto!.path), width: double.infinity, height: 200, fit: BoxFit.cover),
+                      child: PhotoView(_proofPhoto!.path, height: 200),
                     )
                   : Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -176,63 +172,43 @@ class _UploadProofScreenState extends ConsumerState<UploadProofScreen> {
           const SizedBox(height: 24),
 
           // Upload Button / Status
-          uploadAsync.when(
-            loading: () => FilledButton.icon(
-              onPressed: null,
-              icon: const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
-              label: const Text('Mengupload...'),
+          if (_uploaded != null || (payment.proofUrl ?? '').isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.green.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(AppIcons.checkCircle, color: Colors.green),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Bukti sudah diupload. Menunggu verifikasi pemilik toko.',
+                      style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: () => context.canPop() ? context.pop() : context.go('/my-bookings'),
+              icon: const Icon(AppIcons.checkCircle),
+              label: const Text('Kembali ke Detail'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
+            ),
+          ] else
+            FilledButton.icon(
+              onPressed: _isLoading || _proofPhoto == null ? null : _submitProof,
+              icon: _isLoading
+                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Icon(AppIcons.upload),
+              label: Text(_isLoading ? 'Mengupload...' : 'Upload Bukti'),
               style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 50)),
             ),
-            error: (e, _) => Column(
-              children: [
-                Text('Error: $e', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: _isLoading || _proofPhoto == null ? null : _submitProof,
-                  icon: const Icon(AppIcons.upload),
-                  label: const Text('Coba Lagi'),
-                  style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 50)),
-                ),
-              ],
-            ),
-            data: (result) {
-              if (result != null && result.status == 'pending') {
-                return Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.green.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(AppIcons.checkCircle, color: Colors.green),
-                          const SizedBox(width: 12),
-                          Expanded(child: Text('Bukti berhasil diupload! Menunggu verifikasi admin.', style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.w500))),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    OutlinedButton.icon(
-                      onPressed: () => context.pop(),
-                      icon: const Icon(AppIcons.checkCircle),
-                      label: const Text('Kembali ke Detail'),
-                    ),
-                  ],
-                );
-              }
-              return FilledButton.icon(
-                onPressed: _isLoading || _proofPhoto == null ? null : _submitProof,
-                icon: _isLoading
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Icon(AppIcons.upload),
-                label: Text(_isLoading ? 'Mengupload...' : 'Upload Bukti'),
-                style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 50)),
-              );
-            },
-          ),
         ],
       ),
     );
@@ -253,16 +229,17 @@ class _UploadProofScreenState extends ConsumerState<UploadProofScreen> {
     try {
       // Simulate upload to storage
       await Future.delayed(const Duration(milliseconds: 1000));
-      final photoUrl = 'https://example.com/proof_${widget.paymentId}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      // Simpan foto yang dipilih (path file / blob web), bukan URL palsu.
+      final photoUrl = _proofPhoto!.path;
       
-      await ref.read(uploadProofProvider((
-        paymentId: widget.paymentId,
-        proofUrl: photoUrl,
-      )).future);
+      final updated = await PaymentService.uploadProof(paymentId: widget.paymentId, proofUrl: photoUrl, notes: _notes);
+      invalidateBookingData(ref);
+      ref.invalidate(paymentDetailProvider(widget.paymentId));
 
       if (!mounted) return;
+      setState(() => _uploaded = updated);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Bukti berhasil diupload! Menunggu verifikasi admin.')),
+        const SnackBar(content: Text('Bukti berhasil diupload! Menunggu verifikasi pemilik toko.')),
       );
     } catch (e) {
       if (mounted) {

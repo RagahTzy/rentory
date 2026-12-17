@@ -1,47 +1,39 @@
 // lib/presentation/vendor/payments/vendor_payments_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
-import '../../../core/auth/auth_state.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/format_utils.dart';
-import '../../../data/mock/booking_mock.dart';
-import '../../../data/mock/vendor_mock.dart';
+import '../../../data/providers/vendor_providers.dart';
+import '../../booking/booking_providers.dart';
 import '../../../data/models/payment.dart';
 import '../../../data/providers/payment_providers.dart';
 import '../../../data/services/payment_service.dart';
+import '../../shared/photo_view.dart';
 
 class VendorPaymentsScreen extends ConsumerWidget {
   const VendorPaymentsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authState = ref.watch(authStateProvider);
+    // vendor_id dari toko milik user login (Hive dulu, lalu vendor_mock).
+    final vendorAsync = ref.watch(currentVendorProvider);
 
-    return authState.maybeWhen(
-      authenticated: (user, profile) {
-        final vendor = getVendorByUserId(user.id);
+    return vendorAsync.when(
+      data: (vendor) {
         if (vendor == null) {
           return const Scaffold(body: Center(child: Text('Toko tidak ditemukan')));
         }
 
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Verifikasi Pembayaran'),
-            actions: [
-              IconButton(
-                icon: const Icon(AppIcons.filter),
-                tooltip: 'Filter',
-                onPressed: () => _showFilterDialog(context),
-              ),
-            ],
-          ),
+          appBar: AppBar(title: const Text('Verifikasi Pembayaran')),
           body: DefaultTabController(
             length: 3,
             child: Column(
               children: [
                 const TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
                   tabs: [
                     Tab(text: 'Menunggu Verifikasi'),
                     Tab(text: 'Terverifikasi'),
@@ -62,12 +54,9 @@ class VendorPaymentsScreen extends ConsumerWidget {
           ),
         );
       },
-      orElse: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (e, _) => Scaffold(body: Center(child: Text('Gagal memuat toko: $e'))),
     );
-  }
-
-  void _showFilterDialog(BuildContext context) {
-    // TODO: Implement filter dialog
   }
 }
 
@@ -285,21 +274,7 @@ class _PaymentCard extends ConsumerWidget {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.network(
-                    payment.proofUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(AppIcons.image, size: 32, color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
-                          const SizedBox(height: 8),
-                          Text('Gagal memuat bukti', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
-                        ],
-                      ),
-                    ),
-                  ),
+                  child: PhotoView(payment.proofUrl!),
                 ),
               ),
             ] else ...[
@@ -359,13 +334,12 @@ class _PaymentCard extends ConsumerWidget {
 
   Future<void> _verifyPayment(BuildContext context, WidgetRef ref) async {
     try {
-      await PaymentService.verifyPayment(paymentId: payment.id, approved: true);
+      await PaymentService.verifyPayment(paymentId: payment.id, approved: true, verifiedBy: 'vendor');
+      invalidateBookingData(ref);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Pembayaran ${payment.id} diverifikasi')),
         );
-        ref.invalidate(vendorPendingPaymentsProvider(payment.vendorId));
-        ref.invalidate(vendorPaymentsProvider(payment.vendorId));
       }
     } catch (e) {
       if (context.mounted) {
@@ -379,13 +353,12 @@ class _PaymentCard extends ConsumerWidget {
     if (reason == null || reason.trim().isEmpty) return;
 
     try {
-      await PaymentService.verifyPayment(paymentId: payment.id, approved: false, adminNotes: reason);
+      await PaymentService.verifyPayment(paymentId: payment.id, approved: false, adminNotes: reason, verifiedBy: 'vendor');
+      invalidateBookingData(ref);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Pembayaran ${payment.id} ditolak')),
         );
-        ref.invalidate(vendorPendingPaymentsProvider(payment.vendorId));
-        ref.invalidate(vendorPaymentsProvider(payment.vendorId));
       }
     } catch (e) {
       if (context.mounted) {

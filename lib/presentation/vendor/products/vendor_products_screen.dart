@@ -1,14 +1,13 @@
 // lib/presentation/vendor/products/vendor_products_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 import '../../../core/auth/auth_state.dart';
-import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/format_utils.dart';
-import '../../../data/mock/vendor_mock.dart';
+import '../../../data/providers/vendor_providers.dart';
 import '../../../data/services/product_service.dart';
 import '../../../data/models/product.dart';
+import '../../shared/product_image.dart';
 
 class VendorProductsScreen extends ConsumerWidget {
   const VendorProductsScreen({super.key});
@@ -27,11 +26,6 @@ class VendorProductsScreen extends ConsumerWidget {
             tooltip: 'Tambah Produk',
             onPressed: () => _showAddProductDialog(context, ref),
           ),
-          IconButton(
-            icon: const Icon(AppIcons.filter),
-            tooltip: 'Filter',
-            onPressed: () => _showFilterDialog(context),
-          ),
         ],
       ),
       body: _buildBody(authState, catalogAsync, context, ref),
@@ -41,7 +35,10 @@ class VendorProductsScreen extends ConsumerWidget {
   Widget _buildBody(AuthState authState, AsyncValue<Catalog> catalogAsync, BuildContext context, WidgetRef ref) {
     return authState.maybeWhen(
       authenticated: (user, profile) {
-        final vendor = getVendorByUserId(user.id);
+        // Toko milik user login (Hive dulu, lalu vendor_mock), bukan mock langsung.
+        final vendorAsync = ref.watch(currentVendorProvider);
+        if (!vendorAsync.hasValue) return const Center(child: CircularProgressIndicator());
+        final vendor = vendorAsync.value;
         if (vendor == null) {
           return const Center(child: Text('Toko tidak ditemukan'));
         }
@@ -96,9 +93,6 @@ class VendorProductsScreen extends ConsumerWidget {
     );
   }
   
-  void _showFilterDialog(BuildContext context) {
-    // TODO: Implement filter dialog
-  }
   
   void _showAddProductDialog(BuildContext context, WidgetRef ref) {
     showDialog(
@@ -126,15 +120,7 @@ class _ProductCard extends ConsumerWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: product.foto.isNotEmpty
-                  ? Image.network(
-                      product.foto.first,
-                      width: 80,
-                      height: 80,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => _placeholderImage(theme),
-                    )
-                  : _placeholderImage(theme),
+              child: SizedBox.square(dimension: 80, child: ProductImage.of(product, iconSize: 28)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -174,21 +160,31 @@ class _ProductCard extends ConsumerWidget {
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
                   ),
                   const SizedBox(height: 4),
-                  Row(
+                  // Wrap: tarif mingguan turun baris di HP kecil (dulu overflow 124 px).
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 2,
                     children: [
-                      Icon(AppIcons.currencyCircleDollar, size: 14, color: theme.colorScheme.primary),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Harian: ${formatCurrency(product.hargaPerHari)}',
-                        style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: theme.colorScheme.primary),
-                      ),
-                      const SizedBox(width: 12),
-                      Icon(AppIcons.currencyCircleDollar, size: 14, color: Colors.green),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Mingguan: ${formatCurrency(product.hargaPerMinggu)}',
-                        style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: Colors.green),
-                      ),
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(AppIcons.currencyCircleDollar, size: 14, color: theme.colorScheme.primary),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            'Harian: ${formatCurrency(product.hargaPerHari)}',
+                            style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: theme.colorScheme.primary),
+                          ),
+                        ),
+                      ]),
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(AppIcons.currencyCircleDollar, size: 14, color: Colors.green),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            'Mingguan: ${formatCurrency(product.hargaPerMinggu)}',
+                            style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: Colors.green),
+                          ),
+                        ),
+                      ]),
                     ],
                   ),
                 ],
@@ -206,15 +202,6 @@ class _ProductCard extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-  
-  Widget _placeholderImage(ThemeData theme) {
-    return Container(
-      width: 80,
-      height: 80,
-      color: theme.colorScheme.surfaceContainerHighest,
-      child: Icon(AppIcons.image, size: 32, color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
     );
   }
   

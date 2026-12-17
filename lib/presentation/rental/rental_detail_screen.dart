@@ -5,10 +5,14 @@ import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/payment_service.dart';
+import '../../data/services/vendor_service.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/vendor.dart';
 import 'rental_providers.dart';
+import '../shared/photo_view.dart';
+import '../shared/button_label.dart';
+import 'rental_support_section.dart';
 
 class RentalDetailScreen extends ConsumerWidget {
   final String rentalId;
@@ -52,7 +56,7 @@ class _RentalDetailContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final vendor = getVendorById(rental.vendorId);
+    final vendor = VendorService.vendorById(rental.vendorId);
     final statusColor = _getStatusColor(rental.status, context);
     final statusLabel = _getStatusLabel(rental.status);
     final days = DateTime.parse(rental.endDate).difference(DateTime.parse(rental.startDate)).inDays + 1;
@@ -210,7 +214,7 @@ class _RentalDetailContent extends StatelessWidget {
                       const SizedBox(height: 8),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.network(rental.handoverPhotoUrl!, height: 200, width: double.infinity, fit: BoxFit.cover),
+                        child: PhotoView(rental.handoverPhotoUrl!, height: 200),
                       ),
                       const SizedBox(height: 16),
                     ],
@@ -219,7 +223,7 @@ class _RentalDetailContent extends StatelessWidget {
                       const SizedBox(height: 8),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.network(rental.returnPhotoUrl!, height: 200, width: double.infinity, fit: BoxFit.cover),
+                        child: PhotoView(rental.returnPhotoUrl!, height: 200),
                       ),
                     ],
                   ],
@@ -227,9 +231,38 @@ class _RentalDetailContent extends StatelessWidget {
               ),
             ),
           ],
+
+          // Chat, ulasan, laporkan masalah (sengketa)
+          RentalSupportSection(rental: rental),
         ],
       ),
     );
+  }
+
+  /// Buat tagihan denda (tarif denda toko × hari terlambat) lalu buka layar
+  /// upload bukti. Dulu tombol "Bayar Denda" tidak melakukan apa-apa.
+  Future<void> _payLateFee(BuildContext context, Rental rental) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final tarif = VendorService.vendorById(rental.vendorId)?.tarifDendaPerHari ?? 50000;
+      final existing = (await PaymentService.getPaymentsByRental(rental.id))
+          .where((p) => p.type == AppConstants.paymentDenda && p.status == AppConstants.payPending)
+          .toList();
+      final payment = existing.isNotEmpty
+          ? existing.first
+          : await PaymentService.createPayment(
+              rentalId: rental.id,
+              bookingId: rental.bookingId,
+              userId: rental.userId,
+              vendorId: rental.vendorId,
+              type: AppConstants.paymentDenda,
+              amount: rental.daysOverdue * tarif,
+            );
+      if (!context.mounted) return;
+      context.push('/payment/${rental.id}/upload-proof/${payment.id}');
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Gagal membuat tagihan denda: $e')));
+    }
   }
 
   Widget _buildActionButtons(BuildContext context, Rental rental) {
@@ -240,9 +273,9 @@ class _RentalDetailContent extends StatelessWidget {
       actions.add(
         Expanded(
           child: FilledButton.icon(
-            onPressed: () => context.go('/rental/${rental.id}/handover'),
+            onPressed: () => context.push('/rental/${rental.id}/handover'),
             icon: const Icon(AppIcons.handshake),
-            label: const Text('Serah Terima'),
+            label: const ButtonLabel('Serah Terima'),
           ),
         ),
       );
@@ -252,9 +285,9 @@ class _RentalDetailContent extends StatelessWidget {
             actions.add(
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: () => context.go('/rental/${rental.id}/return'),
+                  onPressed: () => context.push('/rental/${rental.id}/return'),
                   icon: const Icon(AppIcons.arrowsClockwise),
-                  label: const Text('Pengembalian'),
+                  label: const ButtonLabel('Pengembalian'),
                 ),
               ),
             );
@@ -264,9 +297,9 @@ class _RentalDetailContent extends StatelessWidget {
       actions.add(
         Expanded(
           child: OutlinedButton.icon(
-            onPressed: () => context.go('/rental/${rental.id}/extend'),
+            onPressed: () => context.push('/rental/${rental.id}/extend'),
             icon: const Icon(AppIcons.plus),
-            label: const Text('Perpanjang'),
+            label: const ButtonLabel('Perpanjang'),
           ),
         ),
       );
@@ -276,10 +309,10 @@ class _RentalDetailContent extends StatelessWidget {
             actions.add(
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: () {},
+                  onPressed: () => _payLateFee(context, rental),
                   style: FilledButton.styleFrom(backgroundColor: Colors.red),
                   icon: const Icon(AppIcons.warningCircle),
-                  label: const Text('Bayar Denda'),
+                  label: const ButtonLabel('Bayar Denda'),
                 ),
               ),
             );
@@ -335,11 +368,14 @@ class _DetailRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 20, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
           const SizedBox(width: 12),
           Expanded(child: Text(label, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600) : theme.textTheme.bodyMedium)),
-          Text(value, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary) : theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
+          const SizedBox(width: 12),
+          // Nilai panjang (mis. periode tanggal) turun baris, tidak overflow.
+          Expanded(child: Text(value, textAlign: TextAlign.end, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary) : theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500))),
         ],
       ),
     );
@@ -361,7 +397,12 @@ class _InfoItem extends StatelessWidget {
         Icon(icon, size: 20, color: theme.colorScheme.primary),
         const SizedBox(height: 4),
         Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
-        Text(value, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center),
+        // Nilai satu kata (jam "07:00-23:00", no. HP) dikecilkan agar muat satu
+        // baris; dulu dipotong di tengah ("23:0│0"). Yang berspasi boleh turun baris.
+        if (value.contains(' '))
+          Text(value, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center)
+        else
+          FittedBox(fit: BoxFit.scaleDown, child: Text(value, maxLines: 1, softWrap: false, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500))),
       ],
     );
   }

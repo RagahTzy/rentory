@@ -22,8 +22,9 @@ final myPaymentsProvider = FutureProvider<List<Payment>>((ref) async {
   final authState = ref.watch(authStateProvider);
   final userId = authState.maybeWhen(
     authenticated: (user, _) => user.id,
-    orElse: () => '16',
+    orElse: () => null,
   );
+  if (userId == null) return const [];
   return PaymentService.getPaymentsByUser(userId);
 });
 

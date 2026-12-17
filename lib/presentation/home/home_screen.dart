@@ -8,8 +8,10 @@ import '../../core/utils/location_utils.dart';
 import '../../data/models/product.dart';
 import '../../data/models/vendor.dart';
 import '../../data/services/product_service.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/vendor_service.dart';
 import '../shared/product_image.dart';
+import '../shared/app_bar_actions.dart';
+import '../chat/chat_providers.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -34,7 +36,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     // Katalog dari Mola Store API (GET /products + /categories).
     final catalog = ref.watch(catalogProvider);
-    final vendors = getActiveVendors();
+    final vendors = VendorService.activeVendorsNow();
 
     return Scaffold(
       appBar: AppBar(
@@ -42,15 +44,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         actions: [
           IconButton(
             icon: const Icon(AppIcons.magnifyingGlass),
-            onPressed: () => context.go('/search'),
+            onPressed: () => context.push('/search'),
           ),
-          IconButton(
-            icon: const Icon(AppIcons.bell),
-            onPressed: () => context.go('/notifications'),
-          ),
+          const NotificationAction(),
           IconButton(
             icon: const Icon(AppIcons.user),
-            onPressed: () => context.go('/profile'),
+            onPressed: () => context.push('/profile'),
           ),
         ],
       ),
@@ -62,14 +61,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: _currentIndex == 0 ? _buildHomeTab(data, vendors) : _buildCategoriesTab(data.categories),
         ),
       ),
+      // Tab 0–1 berganti isi; 2–4 membuka halaman sendiri (dulu tab "Sewa Saya"
+      // & "Chat" hanya menampilkan Kategori, jadi Booking/Sewa Saya tak terjangkau).
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
-        onTap: (i) => setState(() => _currentIndex = i),
-        items: const [
-          BottomNavigationBarItem(icon: Icon(AppIcons.house), label: 'Beranda'),
-          BottomNavigationBarItem(icon: Icon(AppIcons.gridFour), label: 'Kategori'),
-          BottomNavigationBarItem(icon: Icon(AppIcons.bag), label: 'Sewa Saya'),
-          BottomNavigationBarItem(icon: Icon(AppIcons.chatCircle), label: 'Chat'),
+        type: BottomNavigationBarType.fixed,
+        onTap: (i) {
+          if (i <= 1) return setState(() => _currentIndex = i);
+          context.push(const ['/my-bookings', '/my-rentals', '/chat'][i - 2]);
+        },
+        items: [
+          const BottomNavigationBarItem(icon: Icon(AppIcons.house), label: 'Beranda'),
+          const BottomNavigationBarItem(icon: Icon(AppIcons.gridFour), label: 'Kategori'),
+          const BottomNavigationBarItem(icon: Icon(AppIcons.calendarBlank), label: 'Booking'),
+          const BottomNavigationBarItem(icon: Icon(AppIcons.bag), label: 'Sewa Saya'),
+          BottomNavigationBarItem(
+            icon: Badge(
+              isLabelVisible: (ref.watch(unreadChatCountProvider).value ?? 0) > 0,
+              label: Text('${ref.watch(unreadChatCountProvider).value ?? 0}'),
+              child: const Icon(AppIcons.chatCircle),
+            ),
+            label: 'Chat',
+          ),
         ],
       ),
     );
@@ -91,7 +104,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         children: [
           // Search bar
           GestureDetector(
-            onTap: () => context.go('/search'),
+            onTap: () => context.push('/search'),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
@@ -102,9 +115,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 children: [
                   Icon(AppIcons.magnifyingGlass, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)),
                   const SizedBox(width: 12),
-                  Text(
-                    'Cari barang, toko, atau kategori...',
-                    style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)),
+                  Expanded(
+                    child: Text(
+                      'Cari barang, toko, atau kategori...',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)),
+                    ),
                   ),
                 ],
               ),
@@ -141,13 +158,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
           // Nearby vendors
           if (vendors.isNotEmpty) ...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Toko Terdekat', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-                TextButton(onPressed: () {}, child: const Text('Lihat Semua')),
-              ],
-            ),
+            // "Lihat Semua" dihapus: belum ada halaman daftar toko (dulu tombol kosong).
+            Text('Toko Terdekat', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             SizedBox(
               height: 160,
@@ -168,17 +180,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Barang Populer', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-              TextButton(onPressed: () => context.go('/search'), child: const Text('Lihat Semua')),
+              Expanded(child: Text('Barang Populer', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600))),
+              TextButton(onPressed: () => context.push('/search'), child: const Text('Lihat Semua')),
             ],
           ),
           const SizedBox(height: 8),
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            // Tinggi kartu = foto + blok teks yang ikut skala huruf (dulu rasio
+            // tetap 0.72 → kartu meluber 41 px saat huruf diperbesar).
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
-              childAspectRatio: 0.72,
+              mainAxisExtent: 120 + MediaQuery.textScalerOf(context).scale(140),
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
             ),
@@ -284,18 +298,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _buildProductCard(Product product) {
-    final vendor = getVendorById(product.vendorId);
+    final vendor = VendorService.vendorById(product.vendorId);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => context.go('/product/${product.id}'),
+        onTap: () => context.push('/product/${product.id}'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AspectRatio(
-              aspectRatio: 16/10,
-              child: ProductImage.of(product),
-            ),
+            Expanded(child: SizedBox(width: double.infinity, child: ProductImage.of(product))),
             Padding(
               padding: const EdgeInsets.all(10),
               child: Column(
@@ -312,12 +323,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       const SizedBox(width: 2),
                       Text('${product.ratingRata}', style: Theme.of(context).textTheme.bodySmall),
                       const SizedBox(width: 8),
-                      Text('${product.totalReview} review', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
+                      Flexible(child: Text('${product.totalReview} review', maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)))),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
                     '${formatCurrency(product.hargaPerHari)}/hari',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: Theme.of(context).colorScheme.primary,

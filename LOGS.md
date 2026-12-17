@@ -154,6 +154,59 @@ flutter pub run build_runner build --delete-conflicting-outputs  # Success
 
 ---
 
+## 2026-12-17 (branch `ragah`) — audit "sudah selesai semua"
+
+| Phase | Task | Description | Status |
+|-------|------|-------------|--------|
+| - | Hapus file tak terpakai | `booking_mock.dart`, `admin/vendor_mock_data.dart`, 3 placeholder `vendor/vendor_{bookings,payments,products}_screen.dart` (versi yang dirouting ada di subfolder), `test_accounts.json` (isinya respons HTML gagal), `.fvm/` (Flutter 3.19.6, proyek butuh 3.47), entri `assets:` di pubspec (foldernya tidak ada) | ✅ Done |
+| 3 | Data booking satu sumber | Booking disimpan ke Hive tapi list (Booking Saya, Booking Masuk, dashboard) baca `booking_mock` → booking baru tidak pernah muncul. `booking_providers.dart` kini baca `BookingService`/`PaymentService` (Hive); `invalidateBookingData()` menyegarkan semua list | ✅ Done |
+| 3 | Konfirmasi/tolak booking | `vendor/bookings/booking_actions.dart` (baru): konfirmasi → status dikonfirmasi + buat Sewa; tolak wajib alasan. Dipakai dashboard toko & Booking Masuk (tombol TODO sebelumnya tidak berbuat apa-apa) | ✅ Done |
+| 3 | Bentrok jadwal | Booking ditolak tidak lagi mengunci tanggal; cek tumpang-tindih kini inklusif (hari terakhir = hari pertama orang lain → bentrok) | ✅ Done |
+| 3 | Booking create | `totalPaid` awal 0 (dulu = deposit+ongkir → tombol "Bayar DP" hilang); fallback user `'16'` → pesan "Sesi login berakhir"; "Gagal" palsu setelah sukses (navigasi di dalam `try`) diperbaiki | ✅ Done |
+| 5 | Alur bayar | `PaymentScreen` membuat/memakai ulang payment lalu buka upload (rute lama tidak ada). Upload bukti dulu otomatis "berhasil" tanpa foto (provider di-`watch` di `build`) → kini upload saat tombol ditekan + catatan tersimpan. Verifikasi menambah `totalPaid` booking & sewa; "pending" hanya yang sudah ada bukti; verifikasi oleh vendor (`verifiedBy: 'vendor'`) | ✅ Done |
+| 4 | Sewa | Foto serah terima/pengembalian disimpan path asli (dulu URL example.com); denda pakai `tarifDendaPerHari` toko (dulu 50.000 tetap); tombol "Bayar Denda" membuat payment denda; dashboard: Serah Terima → Pengembalian sesuai status | ✅ Done |
+| 7 | Admin | Dashboard & Verifikasi Toko dulu selalu kosong dan tombol setujui/tolak palsu → baca semua toko (mock + Hive) & semua transaksi Hive; setujui/tolak tersimpan (`VendorService.setVerificationStatus`), tolak wajib alasan | ✅ Done |
+| - | Toko satu sumber | 11 layar penyewa pakai `VendorService.vendorById/activeVendorsNow` (mock + Hive) → edit Profil Toko & toko yang disetujui admin terlihat penyewa | ✅ Done |
+| - | Web | `Image.file` crash di web → `shared/photo_view.dart` (conditional import) | ✅ Done |
+| - | Tampilan | Overflow di HP 360 dp/huruf 130% diperbaiki di 14 titik; teks error merah di atas merah (`errorContainer` tak diset) → warna container di `app_theme.dart`; tombol pakai `ButtonLabel`; tombol tanpa fungsi (filter, favorit, share, "Lihat Semua") dihapus; navigasi drill-down pakai `push` | ✅ Done |
+| - | Tests | `booking_payment_flow_test.dart` (5) & `screens_layout_test.dart` (22 layar × huruf 100%/130%) lolos. Total 76 lolos, 5 gagal = `app_flow_test.dart` lama (fake DummyJSON, sudah gagal sebelum audit). Analyze 69 → 18 isu, 0 error | ✅ Done |
+
+---
+
+## 2026-12-17 (branch `ragah`) — admin lokal & gambar produk API
+
+| Phase | Task | Description | Status |
+|-------|------|-------------|--------|
+| 1 | Admin lokal | `lib/data/mock/admin_mock.dart` (baru): `adminUserIds` → akun Mola berrole `customer` diperlakukan admin, sama seperti `userId` di `vendor_mock` untuk pengusaha. `AuthService.userFromMola`: `isAdmin = role API 'admin' \|\| isLocalAdmin(id)`. Akun admin Rentory = ID `78` | ✅ Done |
+| 2 | Cek API | `GET /products` = 28 produk, semua punya `image_url` HTTP 200 (jpg/png/webp + 5 SVG), server tanpa header CORS. 19 tampil, 9 disembunyikan karena kategorinya bukan barang sewa (Fashion, Cakes, Pastry & Donut, Pudding & Dessert, Photocard, Hampers) | 🔍 Found |
+| 2 | Gambar web | Fix dari `tia` (`4e66427`) dibawa ke `ragah`: di web `Image.network(webHtmlElementStrategy: fallback)` → tampil lewat `<img>` browser walau tanpa CORS | ✅ Done |
+| 2 | Gambar SVG di HP | Tambah `flutter_svg`; URL `.svg` digambar `SvgPicture.network` (dulu ikon rusak di Android) | ✅ Done |
+| 2 | Foto di kartu | `ProductThumb` (baru, di `shared/product_image.dart`): foto produk API di Booking Saya, Sewa Saya, Booking Masuk, Sewa toko, Serah Terima, Pengembalian, Perpanjangan, Beri Ulasan (dulu ikon kotak); judul generik ("Barang Disewakan") → nama produk. Produk Toko & `/api-products` pakai `ProductImage` | ✅ Done |
+| - | Ikon salah | `flutter build web --release` gagal: "Codepoint 58473 not found in font". `AppIcons.starFill/starHalf` memakai codepoint karangan (0xe468/0xe469) → kini font `PhosphorFill` 0xe46a/0xe70a. Dicocokkan semua 68 ikon dengan `phosphor_icons_regular.dart`: 6 menunjuk gambar lain (`trash` tampil ikon download, `printer` → HP, `save` → struk, `camera` → gambar, `download` → titik sembilan, `threeDots` → kotak putus-putus) → diperbaiki. Build web release berhasil | ✅ Done |
+| - | Tests | `roles_and_images_test.dart` (4) lolos. Total 80 lolos, 5 gagal = `app_flow_test.dart` lama. Analyze 16 isu, 0 error | ✅ Done |
+
+---
+
+## 2026-12-17 (branch `ragah`) — selesaikan semua phase (prioritas tampilan)
+
+| Phase | Task | Description | Status |
+|-------|------|-------------|--------|
+| - | Data platform | `models/platform.dart` (Freezed, baru): kontak, perbaikan, sengketa, catatan pelanggan, moderasi, override kategori, balasan ulasan. `PlatformService` (box Hive `platform`, dibuka di `main.dart`). `AppNotify`: notifikasi ke user / pemilik toko (`referenceType: 'route'` → tap membuka layar) | ✅ Done |
+| - | UI kit | `shared/ui_kit.dart`: EmptyState, StatusPill, StatTile, TwoColumn, SectionTitle, InitialAvatar, `askText`; `shared/app_bar_actions.dart`: ikon Chat & Notifikasi dengan badge | ✅ Done |
+| 2 | Katalog | Label kategori di Detail dulu menampilkan ID → nama; rating Detail dulu selalu 0 → dari ulasan Hive (link ke daftar ulasan produk/toko). Favorit (`/favorites`, tombol hati). Produk yang diturunkan admin hilang dari katalog; produk dalam perbaikan tidak bisa dibooking | ✅ Done |
+| 3 | Booking | Alamat antar dulu teks tetap & ongkir selalu 5 km → isian alamat (dari profil) + slider jarak s/d radius toko; "diantar" ditolak jika toko tidak mengantar. Penyewa di-blacklist toko / barang diturunkan / diperbaiki → booking ditolak (`BookingException`). Notifikasi booking baru → toko; konfirmasi/tolak → penyewa | ✅ Done |
+| 4 | Sewa | Detail Sewa: Beri Ulasan (sewa selesai), Chat Toko/Penyewa, Laporkan Masalah (→ sengketa + notifikasi admin) | ✅ Done |
+| 5 | Pembayaran | Struk PDF: unduh/cetak & bagikan (`receipt_pdf.dart`, `pdf_export.dart`; dulu SnackBar "dalam pengembangan"). Data toko dulu tidak ikut ke struk. Riwayat bayar: label DENDA/DEPOSIT (dulu denda tertulis PELUNASAN), tombol Lihat Struk & Upload Bukti. Notifikasi upload bukti → toko, verifikasi → penyewa | ✅ Done |
+| 6 | Chat | Daftar chat (badge belum dibaca, label Toko/Penyewa) & ruang chat (gelembung, pemisah hari, balasan cepat, notifikasi). Nama toko selalu nama terbaru | ✅ Done |
+| 6 | Navigasi | Bottom nav Beranda: tab Booking/Sewa Saya/Chat dulu hanya menampilkan Kategori → membuka layarnya. Menu Profil + Ganti Mode (Penyewa/Toko/Admin) | ✅ Done |
+| 7 | Toko | Pelanggan (riwayat per penyewa, catatan, blacklist), Perbaikan/Maintenance (berjalan/riwayat + biaya), Ulasan (ringkasan bintang, filter, balas), Laporan (7 hari/30 hari/12 bulan, grafik pendapatan, PDF). Menunggu Verifikasi: tombol **Cek Status** (dulu harus logout–login setelah disetujui) + alasan jika ditolak | ✅ Done |
+| 7 | Admin | Moderasi (turunkan produk, hapus ulasan, blokir pengguna — login akun diblokir ditolak), Sengketa (proses → putuskan pemenang & kompensasi, kedua pihak dinotifikasi), Kategori (kategori Mola: disewakan/tidak, toko pengelola, label). Dashboard: ikon notifikasi + badge Verifikasi/Sengketa | ✅ Done |
+| - | Tema | `outlineVariant`/`outline`/`surfaceContainerHigh*` tidak diisi → jatuh ke hitam: garis TabBar, border chip, pemisah jadi hitam pekat → diisi (terang & gelap) | ✅ Done |
+| - | README | Tabel "Akun Demo" (akun era users.json + password) → bagian **Akun**: cara role ditentukan dari ID (vendor_mock/admin_mock), ID akun proyek 72/73/75/76/78, langkah menambah akun. Tanpa email/password | ✅ Done |
+| - | Tests | `app_flow_test.dart` ditulis ulang dengan fake Mola (`helpers/fake_mola.dart`, `fake_dummyjson.dart` dihapus): 5 gagal → lolos. `screens_layout_test.dart` 22 → 35 layar (HP 360 dp, huruf 100/130%), screenshot dicek. Total **111 lolos, 0 gagal**. Analyze 17 isu, 0 error. `flutter build web --release` berhasil | ✅ Done |
+
+---
+
 ## 2025-11-23 (Planned)
 
 | Phase | Task | Description | Status |

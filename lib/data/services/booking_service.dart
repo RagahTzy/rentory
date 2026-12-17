@@ -3,14 +3,27 @@
 // Booking service using Hive persistent storage (rental_hive_service.dart).
 // Replaces in-memory mock lists with Hive boxes for persistence across app restarts.
 
-import '../../core/constants/app_constants.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/payment.dart';
 import '../../data/models/product.dart';
 import 'rental_hive_service.dart';
+import 'app_notify.dart';
+import 'platform_service.dart';
+
+/// Booking ditolak aturan toko/sistem; `message` siap ditampilkan ke user.
+class BookingException implements Exception {
+  final String message;
+  const BookingException(this.message);
+  @override
+  String toString() => message;
+}
 
 class BookingService {
+  /// Sewa yang dibuat dari booking ini (null jika belum dikonfirmasi).
+  static Future<Rental?> getRentalByBooking(String bookingId) =>
+      RentalHiveService.getRentalByBooking(bookingId);
+
   /// Get bookings by user ID
   static Future<List<Booking>> getBookingsByUser(String userId) async {
     return RentalHiveService.getBookingsByUser(userId);
@@ -48,7 +61,17 @@ class BookingService {
     required int totalPaid,
     String? notes,
   }) async {
-    return RentalHiveService.createBooking(
+    // Aturan di service (bukan UI): blacklist toko & maintenance.
+    if (PlatformService.isBlacklistedNow(vendorId, userId)) {
+      throw const BookingException('Toko ini tidak menerima booking dari akunmu. Hubungi toko lewat chat.');
+    }
+    if (PlatformService.isProductTakenDownNow(productId)) {
+      throw const BookingException('Barang ini sudah diturunkan admin dan tidak bisa disewa.');
+    }
+    if (PlatformService.activeMaintenanceNow(productId) != null) {
+      throw const BookingException('Barang sedang dalam perbaikan dan belum bisa dibooking.');
+    }
+    final booking = await RentalHiveService.createBooking(
       userId: userId,
       vendorId: vendorId,
       productId: productId,
@@ -64,6 +87,14 @@ class BookingService {
       totalPaid: totalPaid,
       notes: notes,
     );
+    await AppNotify.vendorOwner(
+      vendorId,
+      title: 'Booking baru masuk',
+      body: '${PlatformService.displayName(userId)} mengajukan booking ${booking.id}. Konfirmasi atau tolak sekarang.',
+      type: 'booking_created',
+      route: '/vendor/bookings',
+    );
+    return booking;
   }
 
   /// Update booking status

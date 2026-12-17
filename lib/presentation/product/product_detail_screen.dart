@@ -3,13 +3,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
-import '../../core/constants/rental_catalog.dart';
 import '../../core/utils/format_utils.dart';
 import '../../data/models/product.dart';
 import '../../data/models/vendor.dart';
 import '../../data/services/product_service.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/vendor_service.dart';
 import '../shared/product_image.dart';
+import '../chat/chat_providers.dart';
+import 'favorite_button.dart';
+import '../../data/services/rental_hive_service.dart';
+import '../../data/services/platform_service.dart';
+
+/// Rata-rata & jumlah ulasan produk dari Hive (ulasan penyewa).
+final productRatingProvider = FutureProvider.autoDispose.family<({double avg, int count}), String>((ref, id) async {
+  try {
+    final reviews = await RentalHiveService.getReviewsByProduct(id);
+    if (reviews.isEmpty) return (avg: 0.0, count: 0);
+    return (avg: reviews.fold<int>(0, (s, r) => s + r.rating) / reviews.length, count: reviews.length);
+  } catch (_) {
+    return (avg: 0.0, count: 0);
+  }
+});
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
   final String productId;
@@ -37,16 +51,16 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   }
 
   Widget _buildDetail(Product product) {
-    final vendor = getVendorById(product.vendorId);
-    final categoryLabel = RentalCatalog.labelFor(product.categoryId);
+    final vendor = VendorService.vendorById(product.vendorId);
+    // categoryId = ID kategori Mola (angka) → label sewa (bukan RentalCatalog.labelFor, yang mencari nama).
+    final rating = ref.watch(productRatingProvider(product.id)).value ?? (avg: 0.0, count: 0);
+    final categoryLabel =
+        ProductService.rentalCategoryFor(int.tryParse(product.categoryId) ?? -1)?.label ?? product.categoryId;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(product.nama, maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: [
-          IconButton(icon: const Icon(AppIcons.heart), onPressed: () {}),
-          IconButton(icon: const Icon(AppIcons.share), onPressed: () {}),
-        ],
+        actions: [FavoriteButton(productId: product.id)],
       ),
       bottomNavigationBar: _buildBottomBar(context, product, vendor),
       body: SingleChildScrollView(
@@ -81,14 +95,38 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                               ),
                               const SizedBox(height: 4),
                             ],
-                            Row(
+                            // Rating dari ulasan penyewa (Hive); Mola API tidak punya rating.
+                            // Wrap: dulu Row bisa meluap di HP sempit.
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                Icon(AppIcons.star, size: 16, color: Colors.amber),
-                                const SizedBox(width: 4),
-                                Text('${product.ratingRata}', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                                const SizedBox(width: 8),
-                                Text('(${product.totalReview} review)', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
-                                const SizedBox(width: 16),
+                                InkWell(
+                                  onTap: () => context.push('/review/product/${product.id}'),
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(AppIcons.starFill, size: 16, color: Colors.amber),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        rating.count == 0 ? 'Belum ada ulasan' : rating.avg.toStringAsFixed(1),
+                                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                                      ),
+                                      if (rating.count > 0) ...[
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          '(${rating.count} ulasan)',
+                                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                                color: Theme.of(context).colorScheme.primary,
+                                                decoration: TextDecoration.underline,
+                                              ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
                                 if (vendor != null)
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -208,7 +246,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   if (vendor != null) ...[
                     Text('Info Toko', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 12),
-                    _VendorInfoCard(vendor: vendor),
+                    InkWell(
+                      onTap: () => context.push('/review/vendor/${vendor.id}'),
+                      borderRadius: BorderRadius.circular(12),
+                      child: _VendorInfoCard(vendor: vendor),
+                    ),
                     const SizedBox(height: 16),
                   ],
 
@@ -274,7 +316,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   }
 
   Widget _buildBottomBar(BuildContext context, Product product, Vendor? vendor) {
-    if (vendor == null || !vendor.isActive || !product.isAvailable) {
+    final takenDown = PlatformService.isProductTakenDownNow(product.id);
+    if (vendor == null || !vendor.isActive || !product.isAvailable || takenDown) {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -286,7 +329,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             Expanded(
               child: OutlinedButton(
                 onPressed: null,
-                child: Text(product.status == 'maintenance' ? 'Maintenance' : 'Tidak Tersedia'),
+                child: Text(takenDown
+                    ? 'Diturunkan Admin'
+                    : (product.status == 'maintenance' ? 'Sedang Diperbaiki' : 'Tidak Tersedia')),
               ),
             ),
           ],
@@ -307,7 +352,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             // .icon membuat label Flexible; padding dikecilkan karena tombol ini
             // hanya ~1/3 lebar layar (dulu overflow di layar HP 360px).
             child: OutlinedButton.icon(
-              onPressed: () => context.go('/chat?vendorId=${vendor.id}'),
+              onPressed: () => openChatWithStore(context, ref, vendor),
               style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14)),
               icon: const Icon(AppIcons.chatCircle, size: 18),
               label: const Text('Tanya', maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -317,7 +362,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           Expanded(
             flex: 2,
             child: FilledButton(
-              onPressed: () => context.go('/booking/create/${product.id}'),
+              onPressed: () => context.push('/booking/create/${product.id}'),
               child: const Text('Sewa Sekarang'),
             ),
           ),
@@ -422,7 +467,12 @@ class _InfoItem extends StatelessWidget {
         Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
         const SizedBox(height: 4),
         Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
-        Text(value, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center),
+        // Nilai satu kata (jam "07:00-23:00", no. HP) dikecilkan agar muat satu
+        // baris; dulu dipotong di tengah ("23:0│0"). Yang berspasi boleh turun baris.
+        if (value.contains(' '))
+          Text(value, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center)
+        else
+          FittedBox(fit: BoxFit.scaleDown, child: Text(value, maxLines: 1, softWrap: false, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500))),
       ],
     );
   }
