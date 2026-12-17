@@ -1,7 +1,3 @@
-// lib/presentation/chat/chat_room_screen.dart
-//
-// Ruang chat penyewa ↔ toko. Pesan tersimpan di Hive (chat_messages);
-// membuka ruang ini menolkan hitungan belum dibaca untuk sisi user.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -63,7 +59,6 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         senderRole: renter ? 'penyewa' : 'pengusaha',
         text: message,
       );
-      // Notifikasi hanya untuk pesan pertama yang belum dibaca lawan bicara.
       final unreadOther = renter ? room.unreadCount2 : room.unreadCount1;
       if (unreadOther == 0) {
         if (renter) {

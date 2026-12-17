@@ -1,8 +1,3 @@
-// lib/presentation/vendor/vendor_pending_screen.dart
-//
-// Toko belum aktif: menunggu verifikasi admin, atau ditolak (dengan alasan).
-// "Cek Status" memuat ulang profil → jika sudah disetujui, guard router
-// langsung membawa ke Dashboard Toko (dulu harus logout–login).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

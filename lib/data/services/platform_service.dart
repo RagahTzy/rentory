@@ -1,12 +1,3 @@
-// lib/data/services/platform_service.dart
-//
-// Penyimpanan Hive untuk data pelengkap yang tidak ada di Mola Store API:
-// buku kontak, maintenance, sengketa, catatan/blacklist penyewa per toko,
-// moderasi admin, pengaturan kategori sewa, balasan ulasan, dan favorit.
-//
-// Semua data ada di satu box `platform` dengan kunci ber-awalan
-// (`dispute:<id>`, `maint:<id>`, ...). Pembacaan sinkron (`...Now`) dipakai
-// saat membentuk katalog; jika box belum dibuka (mis. di test) hasilnya kosong.
 import 'dart:convert';
 
 import 'package:hive_flutter/hive_flutter.dart';
@@ -55,11 +46,6 @@ class PlatformService {
   static String _now() => DateTime.now().toIso8601String();
   static String newId(String prefix) => '${prefix}_${DateTime.now().microsecondsSinceEpoch}';
 
-  // ---------------------------------------------------------------------------
-  // Buku kontak
-  // ---------------------------------------------------------------------------
-
-  /// Dicatat setiap kali user login / sesi dipulihkan.
   static Future<void> saveContact(User user) => _put(
         '$_contact${user.id}',
         UserContact(
@@ -79,18 +65,12 @@ class PlatformService {
 
   static List<UserContact> allContactsNow() => _allNow(_contact).map(UserContact.fromJson).toList();
 
-  /// Nama tampilan user; "Penyewa #id" jika belum pernah login di perangkat ini.
   static String displayName(String userId) => contactNow(userId)?.nama ?? 'Penyewa #$userId';
-
-  // ---------------------------------------------------------------------------
-  // Maintenance
-  // ---------------------------------------------------------------------------
 
   static List<MaintenanceRecord> maintenanceByVendorNow(String vendorId) =>
       _allNow(_maint).map(MaintenanceRecord.fromJson).where((m) => m.vendorId == vendorId).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-  /// Maintenance yang masih berjalan untuk produk ini (null jika tidak ada).
   static MaintenanceRecord? activeMaintenanceNow(String productId) {
     for (final m in _allNow(_maint).map(MaintenanceRecord.fromJson)) {
       if (m.productId == productId && m.status == 'berjalan') return m;
@@ -121,10 +101,6 @@ class PlatformService {
         '$_maint${record.id}',
         record.copyWith(status: 'selesai', endDate: _now(), cost: cost ?? record.cost).toJson(),
       );
-
-  // ---------------------------------------------------------------------------
-  // Sengketa
-  // ---------------------------------------------------------------------------
 
   static List<Dispute> allDisputesNow() =>
       _allNow(_dispute).map(Dispute.fromJson).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -160,10 +136,6 @@ class PlatformService {
 
   static Future<void> saveDispute(Dispute dispute) => _put('$_dispute${dispute.id}', dispute.toJson());
 
-  // ---------------------------------------------------------------------------
-  // Catatan & blacklist penyewa per toko
-  // ---------------------------------------------------------------------------
-
   static CustomerNote? customerNoteNow(String vendorId, String userId) {
     final j = _getNow('$_note$vendorId:$userId');
     return j == null ? null : CustomerNote.fromJson(j);
@@ -183,10 +155,6 @@ class PlatformService {
         CustomerNote(vendorId: vendorId, userId: userId, note: note, blacklisted: blacklisted, updatedAt: _now())
             .toJson(),
       );
-
-  // ---------------------------------------------------------------------------
-  // Moderasi admin (produk diturunkan, user diblokir)
-  // ---------------------------------------------------------------------------
 
   static const typeProduk = 'produk';
   static const typeUser = 'user';
@@ -208,10 +176,6 @@ class PlatformService {
       );
 
   static Future<void> clearFlag(String type, String targetId) => _delete('$_mod$type:$targetId');
-
-  // ---------------------------------------------------------------------------
-  // Kategori sewa (pengaturan admin)
-  // ---------------------------------------------------------------------------
 
   static Map<int, CategoryOverride> categoryOverridesNow() => {
         for (final c in _allNow(_cat).map(CategoryOverride.fromJson)) c.categoryId: c,
@@ -236,10 +200,6 @@ class PlatformService {
 
   static Future<void> resetCategoryOverride(int categoryId) => _delete('$_cat$categoryId');
 
-  // ---------------------------------------------------------------------------
-  // Balasan ulasan
-  // ---------------------------------------------------------------------------
-
   static ReviewReply? replyNow(String reviewId) {
     final j = _getNow('$_reply$reviewId');
     return j == null ? null : ReviewReply.fromJson(j);
@@ -252,16 +212,11 @@ class PlatformService {
 
   static Future<void> deleteReply(String reviewId) => _delete('$_reply$reviewId');
 
-  // ---------------------------------------------------------------------------
-  // Favorit (wishlist) per user
-  // ---------------------------------------------------------------------------
-
   static List<String> wishlistNow(String userId) {
     final j = _getNow('$_wish$userId');
     return j == null ? const [] : List<String>.from(j['ids'] as List);
   }
 
-  /// Tambah/hapus favorit. Mengembalikan status baru (true = jadi favorit).
   static Future<bool> toggleWishlist(String userId, String productId) async {
     final ids = [...wishlistNow(userId)];
     final added = !ids.remove(productId);

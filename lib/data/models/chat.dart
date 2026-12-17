@@ -1,4 +1,3 @@
-// lib/data/models/chat.dart
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'chat.freezed.dart';
@@ -8,10 +7,10 @@ part 'chat.g.dart';
 abstract class ChatMessage with _$ChatMessage {
   const factory ChatMessage({
     required String id,
-    required String chatKey, // e.g., "rental_rtl_001" or "booking_bkg_001"
+    required String chatKey,
     required String senderId,
     required String senderName,
-    required String senderRole, // 'penyewa' | 'pengusaha' | 'admin'
+    required String senderRole,
     required String text,
     String? imageUrl,
     required String createdAt,
@@ -24,11 +23,11 @@ abstract class ChatMessage with _$ChatMessage {
 @freezed
 abstract class ChatRoom with _$ChatRoom {
   const factory ChatRoom({
-    required String key, // e.g., "rental_rtl_001"
-    required String type, // 'rental' | 'booking'
-    required String referenceId, // rentalId or bookingId
-    required String participant1Id, // penyewa
-    required String participant2Id, // pengusaha
+    required String key,
+    required String type,
+    required String referenceId,
+    required String participant1Id,
+    required String participant2Id,
     required String participant1Name,
     required String participant2Name,
     String? lastMessage,

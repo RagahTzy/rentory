@@ -1,4 +1,3 @@
-// lib/presentation/booking/booking_create_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,8 +32,6 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
   bool _isCheckingAvailability = false;
   bool _isAvailable = true;
 
-  /// Opsi "Diantar": alamat tujuan (awal dari profil) & perkiraan jarak.
-  /// Dulu alamat selalu teks tetap "Alamat pengiriman user" dan ongkir = 5 km.
   final _addressController = TextEditingController();
   double _distanceKm = 3;
 
@@ -78,7 +75,6 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
     final deliveryFee = _deliveryFee(vendor);
     final totalDueNow = deposit + deliveryFee;
 
-    // Trigger availability check when dates change
     if (_startDate != null && _endDate != null && !_isCheckingAvailability) {
       _checkAvailability(product);
     }
@@ -92,7 +88,6 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Product Summary
               Card(
                 child: ListTile(
                   leading: ClipRRect(
@@ -105,7 +100,6 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Dates
               Text('Tanggal Sewa', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
               Row(
@@ -129,7 +123,6 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Quantity
               Text('Jumlah', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
               Row(
@@ -153,7 +146,6 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Pickup Option
               Text('Opsi Pengambilan', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
               SegmentedButton<String>(
@@ -164,7 +156,7 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
                 selected: {_pickupOption},
                 onSelectionChanged: (s) => setState(() {
                   _pickupOption = s.first;
-                  _isAvailable = true; // Reset availability when pickup option changes
+                  _isAvailable = true;
                 }),
               ),
               if (vendor != null && !vendor.canAntar && _pickupOption == AppConstants.opsiDiantar)
@@ -207,7 +199,6 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
               ],
               const SizedBox(height: 24),
 
-              // Availability Warning
               if (_startDate != null && _endDate != null && !_isAvailable)
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -225,7 +216,6 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
                 ),
               if (!_isAvailable) const SizedBox(height: 16),
 
-              // Price Breakdown
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -311,7 +301,6 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
         } else {
           _endDate = picked;
         }
-        // Reset availability when dates change
         _isAvailable = true;
       });
     }
@@ -320,7 +309,6 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
   void _onQtyChanged(int newQty) {
     setState(() {
       _qty = newQty;
-      // Reset availability when qty changes
       _isAvailable = true;
     });
   }
@@ -365,7 +353,6 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
 
     String bookingId;
     try {
-      // Validate availability again before submitting
       final isAvailable = await BookingService.isProductAvailable(
         product.id,
         _startDate!,
@@ -377,7 +364,6 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
         throw Exception('Produk tidak tersedia pada tanggal tersebut (baru dibooking orang lain)');
       }
 
-      // Create booking via service
       final newBooking = await BookingService.createBooking(
         userId: userId,
         vendorId: product.vendorId,
@@ -391,8 +377,6 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
         subtotal: subtotal,
         depositPercent: depositPercent,
         depositAmount: deposit,
-        // Belum ada yang dibayar: DP dibayar setelah toko mengonfirmasi
-        // (dulu diisi DP + ongkir → tombol "Bayar DP" tidak pernah muncul).
         totalPaid: 0,
         notes: '',
       );
@@ -404,8 +388,6 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
-    // Navigasi di luar try: dulu `pop()` gagal (halaman dibuka dengan go) dan
-    // tampil "Gagal membuat booking" padahal booking sudah tersimpan.
     invalidateBookingData(ref);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -456,7 +438,6 @@ class _PriceRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Label boleh turun baris; nominal tidak terpotong (dulu overflow di HP 360 dp).
           Expanded(child: Text(label, style: isTotal ? Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600) : Theme.of(context).textTheme.bodyMedium)),
           const SizedBox(width: 12),
           Text(value, style: isTotal ? Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary) : Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),

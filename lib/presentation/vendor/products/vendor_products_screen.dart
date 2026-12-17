@@ -1,4 +1,3 @@
-// lib/presentation/vendor/products/vendor_products_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rentory/core/theme/app_icons.dart';
@@ -35,7 +34,6 @@ class VendorProductsScreen extends ConsumerWidget {
   Widget _buildBody(AuthState authState, AsyncValue<Catalog> catalogAsync, BuildContext context, WidgetRef ref) {
     return authState.maybeWhen(
       authenticated: (user, profile) {
-        // Toko milik user login (Hive dulu, lalu vendor_mock), bukan mock langsung.
         final vendorAsync = ref.watch(currentVendorProvider);
         if (!vendorAsync.hasValue) return const Center(child: CircularProgressIndicator());
         final vendor = vendorAsync.value;
@@ -92,7 +90,6 @@ class VendorProductsScreen extends ConsumerWidget {
       },
     );
   }
-  
   
   void _showAddProductDialog(BuildContext context, WidgetRef ref) {
     showDialog(
@@ -160,7 +157,6 @@ class _ProductCard extends ConsumerWidget {
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
                   ),
                   const SizedBox(height: 4),
-                  // Wrap: tarif mingguan turun baris di HP kecil (dulu overflow 124 px).
                   Wrap(
                     spacing: 12,
                     runSpacing: 2,

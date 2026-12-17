@@ -1,4 +1,3 @@
-// lib/presentation/auth/login_screen.dart
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -40,7 +39,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     try {
-      // Mola API: POST /login {email, password} langsung
       final user = await ref.read(authStateProvider.notifier).login(
             _emailController.text.trim(),
             _passwordController.text,

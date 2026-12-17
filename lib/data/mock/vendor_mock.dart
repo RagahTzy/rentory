@@ -1,23 +1,10 @@
-// lib/data/mock/vendor_mock.dart
-//
-// Data toko — TAMBAHAN aplikasi karena Mola Store API tidak punya konsep toko,
-// rekening, koordinat, maupun opsi pengambilan. `userId` = id user Mola API
-// pemilik toko; akun yang memiliki toko otomatis berperan sebagai pengusaha.
-//
-// ⚠️ PENTING: `userId` di bawah ini adalah PLACEHOLDER (akun belum dibuat).
-// Cara mengisinya:
-//   1. Jalankan app → "Daftar" → buat 1 akun per toko (lihat PROGRESS.md).
-//   2. Login dengan akun itu → buka Profil → baris "ID Akun" (mis. 14).
-//   3. Ganti `userId` toko yang sesuai dengan ID itu sebagai string: userId: '14'.
-//   4. Logout → login lagi: akun otomatis jadi pengusaha & masuk Dashboard Toko.
-// Toko dengan statusVerifikasi 'menunggu' (vnd_003) akan tertahan di /vendor/pending.
 import 'dart:math';
 import '../../../data/models/vendor.dart';
 
 final List<Vendor> mockVendors = [
   Vendor(
     id: 'vnd_001',
-    userId: '72', // GANTI dengan ID user Mola API (int sebagai string, mis. '14')
+    userId: '72',
     namaToko: 'Sewa Kamera Jaya',
     deskripsi: 'Penyewaan kamera & lens profesional. Melayani prewedding, event, corporate video, live streaming. Berpengalaman 5+ tahun.',
     logo: 'https://ui-avatars.com/api/?name=Sewa+Kamera+Jaya&background=1a73e8&color=fff&size=200',
@@ -45,7 +32,7 @@ final List<Vendor> mockVendors = [
   ),
   Vendor(
     id: 'vnd_002',
-    userId: '73', // GANTI dengan ID user Mola API (int sebagai string, mis. '15')
+    userId: '73',
     namaToko: 'Tenda & Outdoor Bandung',
     deskripsi: 'Spesialis sewa peralatan camping & gunung. Tenda, sleeping bag, carrier, kompor, mattress. Ready untuk gunung 3000mdpl+.',
     logo: 'https://ui-avatars.com/api/?name=Tenda+Outdoor+Bandung&background=059669&color=fff&size=200',
@@ -73,7 +60,7 @@ final List<Vendor> mockVendors = [
   ),
   Vendor(
     id: 'vnd_003',
-    userId: '75', // GANTI dengan ID user Mola API (int sebagai string, mis. '16')
+    userId: '75',
     namaToko: 'TechRent Bandung',
     deskripsi: 'Sewa elektronik premium: MacBook, drone, proyektor, speaker, VR. Cocok event, presentasi, production. Termasuk setup teknisi.',
     logo: 'https://ui-avatars.com/api/?name=TechRent+Bandung&background=7c3aed&color=fff&size=200',
@@ -101,7 +88,7 @@ final List<Vendor> mockVendors = [
   ),
   Vendor(
     id: 'vnd_004',
-    userId: '76', // GANTI dengan ID user Mola API (int sebagai string, mis. '17')
+    userId: '76',
     namaToko: 'Roda Bebas Rental',
     deskripsi: 'Sewa kendaraan: motor matic, mobil MPV, sepeda gunung. STNK lengkap, asuransi, helmet disediakan. Bisa antar jemput.',
     logo: 'https://ui-avatars.com/api/?name=Roda+Bebas+Rental&background=ea580c&color=fff&size=200',
@@ -129,7 +116,6 @@ final List<Vendor> mockVendors = [
   ),
 ];
 
-// Helper functions
 Vendor? getVendorById(String id) {
   try {
     return mockVendors.firstWhere((v) => v.id == id);
@@ -160,7 +146,7 @@ List<Vendor> getNearbyVendors(double userLat, double userLng, {double radiusKm =
 }
 
 double _haversine(double lat1, double lng1, double lat2, double lng2) {
-  const R = 6371.0; // Earth radius in km
+  const R = 6371.0;
   final dLat = _deg2rad(lat2 - lat1);
   final dLng = _deg2rad(lng2 - lng1);
   final a = sin(dLat / 2) * sin(dLat / 2) +

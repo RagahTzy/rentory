@@ -1,10 +1,5 @@
-// lib/presentation/shared/ui_kit.dart
-//
-// Komponen kecil yang dipakai bersama layar Phase 6–7 (chat, laporan,
-// moderasi, sengketa, ...) supaya tampilannya seragam.
 import 'package:flutter/material.dart';
 
-/// Keadaan kosong: ikon dalam lingkaran, judul, keterangan, aksi opsional.
 class EmptyState extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -45,7 +40,6 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// Label status berwarna (pil kecil).
 class StatusPill extends StatelessWidget {
   final String label;
   final Color color;
@@ -75,7 +69,6 @@ class StatusPill extends StatelessWidget {
   }
 }
 
-/// Kartu angka ringkas (statistik) — label boleh turun baris, angka mengecil.
 class StatTile extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -113,7 +106,6 @@ class StatTile extends StatelessWidget {
   }
 }
 
-/// Dua kolom kartu sama tinggi, turun jadi satu kolom di layar sempit.
 class TwoColumn extends StatelessWidget {
   final List<Widget> children;
   final double spacing;
@@ -145,7 +137,6 @@ class TwoColumn extends StatelessWidget {
   }
 }
 
-/// Judul seksi dengan aksi opsional di kanan.
 class SectionTitle extends StatelessWidget {
   final String title;
   final Widget? trailing;
@@ -167,7 +158,6 @@ class SectionTitle extends StatelessWidget {
   }
 }
 
-/// Avatar inisial nama (untuk penyewa / toko tanpa logo).
 class InitialAvatar extends StatelessWidget {
   final String name;
   final double radius;
@@ -177,7 +167,6 @@ class InitialAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Hanya huruf/angka: "Penyewa #16" → "P1", bukan "P#".
     final parts = name
         .split(RegExp(r'\s+'))
         .map((s) => s.replaceAll(RegExp(r'[^A-Za-z0-9]'), ''))
@@ -198,7 +187,6 @@ class InitialAvatar extends StatelessWidget {
   }
 }
 
-/// Dialog isian teks satu kolom. Null jika dibatalkan.
 Future<String?> askText(
   BuildContext context, {
   required String title,

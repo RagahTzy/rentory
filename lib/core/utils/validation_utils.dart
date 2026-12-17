@@ -1,6 +1,3 @@
-// lib/core/utils/validation_utils.dart
-
-/// Validate email
 String? validateEmail(String? value) {
   if (value == null || value.isEmpty) return 'Email wajib diisi';
   final regex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
@@ -8,27 +5,23 @@ String? validateEmail(String? value) {
   return null;
 }
 
-/// Validate password
 String? validatePassword(String? value, {int minLength = 6}) {
   if (value == null || value.isEmpty) return 'Password wajib diisi';
   if (value.length < minLength) return 'Password minimal $minLength karakter';
   return null;
 }
 
-/// Validate confirm password
 String? validateConfirmPassword(String? value, String password) {
   if (value == null || value.isEmpty) return 'Konfirmasi password wajib diisi';
   if (value != password) return 'Password tidak cocok';
   return null;
 }
 
-/// Validate required field
 String? validateRequired(String? value, String fieldName) {
   if (value == null || value.trim().isEmpty) return '$fieldName wajib diisi';
   return null;
 }
 
-/// Validate phone number (Indonesia)
 String? validatePhone(String? value) {
   if (value == null || value.isEmpty) return 'Nomor HP wajib diisi';
   final cleaned = value.replaceAll(RegExp(r'[^0-9]'), '');
@@ -37,7 +30,6 @@ String? validatePhone(String? value) {
   return null;
 }
 
-/// Validate price
 String? validatePrice(String? value) {
   if (value == null || value.isEmpty) return 'Harga wajib diisi';
   final numVal = int.tryParse(value.replaceAll(RegExp(r'[^0-9]'), ''));
@@ -45,7 +37,6 @@ String? validatePrice(String? value) {
   return null;
 }
 
-/// Validate harga desimal (mis. harga IDR di Mola API: 5499000)
 String? validateDecimalPrice(String? value) {
   if (value == null || value.trim().isEmpty) return 'Harga wajib diisi';
   final numVal = num.tryParse(value.trim().replaceAll(',', '.'));
@@ -53,7 +44,6 @@ String? validateDecimalPrice(String? value) {
   return null;
 }
 
-/// Validate stock
 String? validateStock(String? value) {
   if (value == null || value.isEmpty) return 'Stok wajib diisi';
   final numVal = int.tryParse(value);
@@ -61,7 +51,6 @@ String? validateStock(String? value) {
   return null;
 }
 
-/// Validate coordinate
 String? validateCoordinate(String? value, {required bool isLatitude}) {
   if (value == null || value.isEmpty) return 'Koordinat wajib diisi';
   final numVal = double.tryParse(value);
@@ -74,7 +63,6 @@ String? validateCoordinate(String? value, {required bool isLatitude}) {
   return null;
 }
 
-/// Validate bank account number
 String? validateBankAccount(String? value) {
   if (value == null || value.isEmpty) return 'Nomor rekening wajib diisi';
   final cleaned = value.replaceAll(RegExp(r'[^0-9]'), '');

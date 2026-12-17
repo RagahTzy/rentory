@@ -207,6 +207,14 @@ flutter pub run build_runner build --delete-conflicting-outputs  # Success
 
 ---
 
+## 2026-12-17 (branch `ragah`) — hapus komentar kode
+
+| Phase | Task | Description | Status |
+|-------|------|-------------|--------|
+| - | Komentar | Semua komentar (`//`, `///`, `/* */`) di 99 file Dart `lib/` dihapus (1.134 komentar, termasuk kode lama yang di-comment). Tidak disentuh: `*.g.dart`, `*.freezed.dart`, direktif `// ignore_for_file:` di `api_models.dart`. Dihapus dengan lexer (string & URL `https://` di dalam string utuh). Analyze tetap 17 isu/0 error, 111 test lolos, build web OK | ✅ Done |
+
+---
+
 ## 2025-11-23 (Planned)
 
 | Phase | Task | Description | Status |

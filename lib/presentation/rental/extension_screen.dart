@@ -1,4 +1,3 @@
-// lib/presentation/rental/extension_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -68,7 +67,6 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Rental Info Card
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -130,7 +128,6 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
           ),
           const SizedBox(height: 24),
 
-          // New End Date
           Text('Tanggal Selesai Baru', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           InkWell(
@@ -189,7 +186,6 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
             ),
           const SizedBox(height: 24),
 
-          // Notes
           Text('Catatan (Opsional)', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           TextField(
@@ -202,7 +198,6 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
           ),
           const SizedBox(height: 24),
 
-          // Cost Summary
           if (_newEndDate != null && _newEndDate!.isAfter(currentEndDate))
             Card(
               child: Padding(
@@ -223,7 +218,6 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
             ),
           const SizedBox(height: 24),
 
-          // Submit Button
           FilledButton.icon(
             onPressed: _isLoading || _newEndDate == null || _newEndDate!.isBefore(currentEndDate.add(const Duration(days: 1))) ? null : _submitExtension,
             icon: _isLoading
@@ -288,7 +282,6 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
-    // Navigasi di luar try: kegagalan pop tidak boleh tampil sebagai "Gagal".
     invalidateBookingData(ref);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

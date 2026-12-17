@@ -1,8 +1,3 @@
-// lib/presentation/vendor/bookings/booking_actions.dart
-//
-// Aksi pemilik toko atas booking & pembayaran, dipakai Kelola Booking dan
-// Dashboard Toko. Semua tersimpan ke Hive lewat service, lalu provider
-// disegarkan (dulu hanya mengubah list mock, atau tombolnya belum berfungsi).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,8 +9,6 @@ import '../../../data/services/payment_service.dart';
 import '../../../data/services/app_notify.dart';
 import '../../booking/booking_providers.dart';
 
-/// Konfirmasi booking: status → dikonfirmasi dan data sewa dibuat
-/// (sewa dibuat saat toko mengonfirmasi; Serah Terima mengisi tanggal mulai).
 Future<void> confirmBooking(BuildContext context, WidgetRef ref, Booking booking) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
@@ -42,7 +35,6 @@ Future<void> confirmBooking(BuildContext context, WidgetRef ref, Booking booking
   }
 }
 
-/// Tolak booking dengan alasan wajib.
 Future<void> rejectBooking(BuildContext context, WidgetRef ref, Booking booking) async {
   final reason = await _askReason(context, title: 'Tolak Booking', label: 'Alasan penolakan');
   if (reason == null || !context.mounted) return;
@@ -64,7 +56,6 @@ Future<void> rejectBooking(BuildContext context, WidgetRef ref, Booking booking)
   }
 }
 
-/// Verifikasi (approved = true) atau tolak bukti pembayaran oleh toko.
 Future<void> verifyPayment(BuildContext context, WidgetRef ref, Payment payment, {required bool approved}) async {
   String? reason;
   if (!approved) {
@@ -88,7 +79,6 @@ Future<void> verifyPayment(BuildContext context, WidgetRef ref, Payment payment,
   }
 }
 
-/// Dialog alasan; null jika dibatalkan. Tombol kirim aktif setelah alasan diisi.
 Future<String?> _askReason(BuildContext context, {required String title, required String label}) {
   final controller = TextEditingController();
   return showDialog<String>(

@@ -1,11 +1,8 @@
-// lib/presentation/shared/product_name.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/services/product_service.dart';
 
-/// Nama produk dari katalog Mola API (dulu kartu menulis "Produk ID: 13").
-/// Selama memuat / gagal, tampil "Produk #id".
 class ProductName extends ConsumerWidget {
   final String productId;
   final String suffix;

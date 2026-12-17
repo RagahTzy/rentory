@@ -1,9 +1,3 @@
-// lib/presentation/admin/categories_screen.dart
-//
-// Kelola Kategori (DESIGN.md §C.4). Kategori master dari Mola Store API
-// (GET /categories); admin aplikasi mengatur kategori mana yang DISEWAKAN,
-// dikelola toko mana, dan labelnya. Disimpan di Hive (PlatformService) dan
-// menimpa peta bawaan RentalCatalog — katalog penyewa langsung ikut berubah.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -204,7 +198,6 @@ class _CategorySheetState extends State<_CategorySheet> {
     final theme = Theme.of(context);
     final hasOverride = PlatformService.categoryOverridesNow().containsKey(widget.category.id);
     final hasDefault = RentalCatalog.getByMolaCategoryId(widget.category.id) != null;
-    // Toko yang sedang dipilih bisa saja belum aktif → tetap tampil di daftar.
     final options = {
       for (final v in _vendors) v.id: v.namaToko,
       if (_vendorId != null && !_vendors.any((v) => v.id == _vendorId)) _vendorId!: VendorService.vendorById(_vendorId!)?.namaToko ?? _vendorId!,

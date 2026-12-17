@@ -1,4 +1,3 @@
-// lib/presentation/product/product_detail_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,7 +13,6 @@ import 'favorite_button.dart';
 import '../../data/services/rental_hive_service.dart';
 import '../../data/services/platform_service.dart';
 
-/// Rata-rata & jumlah ulasan produk dari Hive (ulasan penyewa).
 final productRatingProvider = FutureProvider.autoDispose.family<({double avg, int count}), String>((ref, id) async {
   try {
     final reviews = await RentalHiveService.getReviewsByProduct(id);
@@ -38,7 +36,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // GET /auth/products/{id} (atau dari katalog yang sudah dimuat).
     final provider = productDetailProvider(widget.productId);
     return ref.watch(provider).when(
           loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
@@ -52,7 +49,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
 
   Widget _buildDetail(Product product) {
     final vendor = VendorService.vendorById(product.vendorId);
-    // categoryId = ID kategori Mola (angka) → label sewa (bukan RentalCatalog.labelFor, yang mencari nama).
     final rating = ref.watch(productRatingProvider(product.id)).value ?? (avg: 0.0, count: 0);
     final categoryLabel =
         ProductService.rentalCategoryFor(int.tryParse(product.categoryId) ?? -1)?.label ?? product.categoryId;
@@ -67,7 +63,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Image Gallery
             _buildImageGallery(product),
             const SizedBox(height: 16),
             Padding(
@@ -75,7 +70,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Title & Rating
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -95,8 +89,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                               ),
                               const SizedBox(height: 4),
                             ],
-                            // Rating dari ulasan penyewa (Hive); Mola API tidak punya rating.
-                            // Wrap: dulu Row bisa meluap di HP sempit.
                             Wrap(
                               spacing: 12,
                               runSpacing: 6,
@@ -152,7 +144,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Price & Duration Options
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -213,13 +204,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Description
                   Text('Deskripsi', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
                   Text(product.deskripsi, style: Theme.of(context).textTheme.bodyMedium),
                   const SizedBox(height: 16),
 
-                  // Special Rules
                   if (product.aturanKhusus != null && product.aturanKhusus!.isNotEmpty) ...[
                     Text('Aturan Khusus', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 8),
@@ -242,7 +231,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     const SizedBox(height: 16),
                   ],
 
-                  // Vendor Info
                   if (vendor != null) ...[
                     Text('Info Toko', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 12),
@@ -254,7 +242,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     const SizedBox(height: 16),
                   ],
 
-                  // Category
                   Row(
                     children: [
                       Icon(AppIcons.tag, size: 18, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)),
@@ -349,8 +336,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       child: Row(
         children: [
           Expanded(
-            // .icon membuat label Flexible; padding dikecilkan karena tombol ini
-            // hanya ~1/3 lebar layar (dulu overflow di layar HP 360px).
             child: OutlinedButton.icon(
               onPressed: () => openChatWithStore(context, ref, vendor),
               style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14)),
@@ -467,8 +452,6 @@ class _InfoItem extends StatelessWidget {
         Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
         const SizedBox(height: 4),
         Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
-        // Nilai satu kata (jam "07:00-23:00", no. HP) dikecilkan agar muat satu
-        // baris; dulu dipotong di tengah ("23:0│0"). Yang berspasi boleh turun baris.
         if (value.contains(' '))
           Text(value, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center)
         else

@@ -1,4 +1,3 @@
-// lib/data/models/rental.dart
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -15,12 +14,12 @@ abstract class Rental with _$Rental {
     @HiveField(3) required String vendorId,
     @HiveField(4) required String productId,
     @HiveField(5) required int qty,
-    @HiveField(6) required String startDate,      // ISO8601
-    @HiveField(7) required String endDate,        // ISO8601
-    @HiveField(8) String? actualStartDate,        // ISO8601 (when handover happened)
-    @HiveField(9) String? actualEndDate,          // ISO8601 (when returned)
-    @HiveField(10) required String status,         // 'aktif' | 'selesai' | 'dibatalkan' | 'sengketa'
-    @HiveField(11) required String pickupOption,   // 'ambil_di_toko' | 'diantar'
+    @HiveField(6) required String startDate,
+    @HiveField(7) required String endDate,
+    @HiveField(8) String? actualStartDate,
+    @HiveField(9) String? actualEndDate,
+    @HiveField(10) required String status,
+    @HiveField(11) required String pickupOption,
     @HiveField(12) String? deliveryAddress,
     @HiveField(13) required int deliveryFee,
     @HiveField(14) required int subtotal,

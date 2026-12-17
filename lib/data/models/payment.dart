@@ -1,4 +1,3 @@
-// lib/data/models/payment.dart
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -14,9 +13,9 @@ abstract class Payment with _$Payment {
     @HiveField(2) String? bookingId,
     @HiveField(3) required String userId,
     @HiveField(4) required String vendorId,
-    @HiveField(5) required String type,       // 'dp' | 'pelunasan' | 'denda' | 'deposit_kembali' | 'biaya_antar'
+    @HiveField(5) required String type,
     @HiveField(6) required int amount,
-    @HiveField(7) required String status,     // 'pending' | 'verified' | 'rejected'
+    @HiveField(7) required String status,
     @HiveField(8) String? proofUrl,
     @HiveField(9) String? verifiedAt,
     @HiveField(10) String? verifiedBy,

@@ -1,7 +1,3 @@
-// lib/presentation/vendor/vendor_reviews_screen.dart
-//
-// Ulasan untuk toko (DESIGN.md §B.10): ringkasan rating, sebaran bintang,
-// dan balasan toko (tersimpan di Hive lewat PlatformService).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -39,7 +35,6 @@ class _ReviewsBody extends ConsumerStatefulWidget {
 }
 
 class _ReviewsBodyState extends ConsumerState<_ReviewsBody> {
-  /// null = semua; 0 = belum dibalas; 1–5 = bintang tertentu.
   int? _filter;
 
   Future<void> _reply(Review review) async {
@@ -198,7 +193,6 @@ class _Summary extends StatelessWidget {
   }
 }
 
-/// Deretan bintang (penuh / setengah / kosong).
 class StarRow extends StatelessWidget {
   final double rating;
   final double size;

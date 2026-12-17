@@ -1,7 +1,3 @@
-// lib/presentation/shared/pdf_export.dart
-//
-// Bantuan PDF (paket pdf + printing): tema dokumen Rentory, lalu
-// bagikan/unduh (web: file diunduh browser) atau cetak.
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -13,7 +9,6 @@ const pdfPrimary = PdfColor.fromInt(0xFF2563EB);
 const pdfMuted = PdfColor.fromInt(0xFF64748B);
 const pdfLine = PdfColor.fromInt(0xFFE2E8F0);
 
-/// Kop dokumen: nama aplikasi + judul + subjudul.
 pw.Widget pdfHeader(String title, String subtitle) => pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
@@ -33,7 +28,6 @@ pw.Widget pdfHeader(String title, String subtitle) => pw.Column(
       ],
     );
 
-/// Baris label–nilai.
 pw.Widget pdfRow(String label, String value, {bool bold = false}) => pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 3),
       child: pw.Row(
@@ -59,7 +53,6 @@ pw.Widget pdfFooter() => pw.Column(children: [
       ),
     ]);
 
-/// Bagikan / unduh PDF. Menampilkan SnackBar bila gagal.
 Future<void> sharePdf(BuildContext context, Future<Uint8List> Function() build, String filename) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
@@ -70,7 +63,6 @@ Future<void> sharePdf(BuildContext context, Future<Uint8List> Function() build, 
   }
 }
 
-/// Buka dialog cetak / simpan PDF.
 Future<void> printPdf(BuildContext context, Future<Uint8List> Function() build, String name) async {
   final messenger = ScaffoldMessenger.of(context);
   try {

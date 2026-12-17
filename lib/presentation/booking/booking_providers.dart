@@ -1,8 +1,3 @@
-// lib/presentation/booking/booking_providers.dart
-//
-// Semua data booking dari Hive (BookingService → RentalHiveService), tempat
-// yang sama dengan yang ditulis saat Buat Booking. Dulu dibaca dari
-// booking_mock (in-memory) → booking baru tidak pernah muncul di daftar.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/auth/auth_state.dart';
 import '../../data/models/booking.dart';
@@ -26,17 +21,14 @@ final bookingDetailProvider = FutureProvider.family<Booking?, String>((ref, book
   return BookingService.getBookingById(bookingId);
 });
 
-/// Booking masuk ke satu toko. vendorId selalu dari currentVendorProvider.
 final vendorBookingsProvider = FutureProvider.family<List<Booking>, String>((ref, vendorId) async {
   return BookingService.getBookingsByVendor(vendorId);
 });
 
-/// Pembayaran yang menunggu verifikasi di satu toko.
 final vendorPendingPaymentListProvider = FutureProvider.family<List<Payment>, String>((ref, vendorId) async {
   return PaymentService.getPendingPayments(vendorId: vendorId);
 });
 
-/// Panggil setelah booking/sewa/pembayaran berubah supaya semua layar ikut segar.
 void invalidateBookingData(dynamic ref) {
   ref.invalidate(myBookingsProvider);
   ref.invalidate(bookingDetailProvider);

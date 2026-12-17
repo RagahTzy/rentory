@@ -1,4 +1,3 @@
-// lib/presentation/notifications/notification_screen.dart
 import 'package:flutter/material.dart' hide Notification;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,7 +22,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
     final authState = ref.watch(authStateProvider);
     final userId = authState.maybeWhen(
       authenticated: (user, _) => user.id,
-      orElse: () => '', // belum login: bukan data siapa pun (dulu jatuh ke user '16')
+      orElse: () => '',
     );
 
     final notificationsAsync = ref.watch(notificationsByUserProvider(userId));
@@ -37,7 +36,6 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
               final unreadCountAsync = ref.watch(unreadNotificationsProvider(userId));
               return unreadCountAsync.when(
                 data: (count) => count > 0
-                    // Ikon + tooltip: teks panjang dulu mendesak judul (overflow 33 px).
                     ? IconButton(
                         onPressed: _isLoading ? null : _markAllAsRead,
                         icon: const Icon(AppIcons.checkCircle),
@@ -90,7 +88,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
     final authState = ref.read(authStateProvider);
     final userId = authState.maybeWhen(
       authenticated: (user, _) => user.id,
-      orElse: () => '', // belum login: bukan data siapa pun (dulu jatuh ke user '16')
+      orElse: () => '',
     );
 
     setState(() => _isLoading = true);
@@ -113,12 +111,10 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
   }
 
   void _handleNotificationTap(Notification notification) {
-    // Mark as read
     if (!notification.isRead) {
       RentalHiveService.markAsRead(notification.id);
     }
 
-    // Navigate based on type
     final referenceId = notification.referenceId;
     final referenceType = notification.referenceType;
 
@@ -138,9 +134,9 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
         context.push('/chat/$referenceId');
         break;
       case 'review':
-        context.push('/review/product/$referenceId'); // or vendor
+        context.push('/review/product/$referenceId');
         break;
-      case 'route': // referenceId = path tujuan (notifikasi untuk toko/admin)
+      case 'route':
         context.push(referenceId);
         break;
     }
@@ -276,7 +272,6 @@ class _NotificationCard extends StatelessWidget {
   }
 }
 
-// Providers
 final notificationsByUserProvider = FutureProvider.family<List<Notification>, String>((ref, userId) async {
   return RentalHiveService.getNotificationsByUser(userId);
 });

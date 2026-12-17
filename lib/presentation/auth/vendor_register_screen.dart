@@ -1,9 +1,3 @@
-// lib/presentation/auth/vendor_register_screen.dart
-//
-// Form registrasi toko untuk pengusaha baru.
-// Akses setelah login sebagai penyewa, lalu klik "Daftar Toko" di profil/home.
-
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -45,7 +39,6 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
   bool _isLoading = false;
   String? _errorMessage;
 
-  // Default lokasi Bandung
   static const double _defaultLat = -6.9175;
   static const double _defaultLng = 107.6191;
 
@@ -93,7 +86,6 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
       return;
     }
 
-    // Cek apakah sudah punya toko
     final hasVendor = await VendorService.hasVendor(user.id);
     if (hasVendor) {
       setState(() => _errorMessage = 'Anda sudah memiliki toko terdaftar.');
@@ -144,12 +136,9 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
 
       if (!mounted) return;
 
-      // Bentuk ulang User dari /profile supaya role jadi pengusaha.
-      // (Bukan ref.invalidate(authStateProvider): itu me-reset sesi → logout.)
       try {
         await ref.read(authStateProvider.notifier).refreshProfile();
       } catch (_) {
-        // Gagal jaringan: toko sudah tersimpan, role ikut berubah saat login berikutnya.
       }
       if (!mounted) return;
 
@@ -193,7 +182,6 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Header
                     Row(
                       children: [
                         Container(
@@ -228,7 +216,6 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    // Error message
                     if (_errorMessage != null) ...[
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -260,7 +247,6 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
                       const SizedBox(height: 16),
                     ],
 
-                    // Section: Info Toko
                     _sectionHeader('Informasi Toko', AppIcons.storefront),
                     const SizedBox(height: 12),
                     _buildTextField(
@@ -281,7 +267,6 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Section: Alamat & Lokasi
                     _sectionHeader('Alamat & Lokasi', AppIcons.mapPin),
                     const SizedBox(height: 12),
                     _buildTextField(
@@ -361,7 +346,6 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
 
                     const SizedBox(height: 24),
 
-                    // Section: Rekening Bank (Wajib)
                     _sectionHeader('Rekening Bank (Wajib)', AppIcons.bank),
                     const SizedBox(height: 8),
                     Text(
@@ -404,7 +388,6 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
 
                     const SizedBox(height: 24),
 
-                    // Section: Kebijakan Sewa
                     _sectionHeader('Kebijakan Sewa', AppIcons.note),
                     const SizedBox(height: 12),
                     Row(
@@ -453,7 +436,6 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
 
                     const SizedBox(height: 24),
 
-                    // Section: Opsi Pengambilan
                     _sectionHeader('Opsi Pengambilan Barang', AppIcons.truck),
                     const SizedBox(height: 12),
                     Card(
@@ -523,7 +505,6 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
 
                     const SizedBox(height: 24),
 
-                    // Submit Button
                     SizedBox(
                       height: 52,
                       child: FilledButton.icon(

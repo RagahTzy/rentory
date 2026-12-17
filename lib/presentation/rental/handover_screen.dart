@@ -1,5 +1,3 @@
-// lib/presentation/rental/handover_screen.dart
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -69,7 +67,6 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Rental Info Card
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -133,7 +130,6 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
           ),
           const SizedBox(height: 24),
 
-          // Photo Upload
           Text('Foto Bukti Serah Terima', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           Text('Ambil foto barang saat diserahterimakan ke penyewa', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
@@ -167,7 +163,6 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
           ),
           const SizedBox(height: 24),
 
-          // Notes
           Text('Catatan (Opsional)', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           TextField(
@@ -180,7 +175,6 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
           ),
           const SizedBox(height: 24),
 
-          // Submit Button
           FilledButton.icon(
             onPressed: _isLoading || _handoverPhoto == null ? null : _submitHandover,
             icon: _isLoading
@@ -207,14 +201,10 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
     setState(() => _isLoading = true);
 
     try {
-      // Simulate upload
       await Future.delayed(const Duration(milliseconds: 1000));
 
-      // Update rental with handover info via BookingService
       final rental = ref.read(rentalDetailProvider(widget.rentalId)).value;
       if (rental != null) {
-        // In real app, upload photo to storage and get URL
-        // Simpan foto yang dipilih (path file / blob web), bukan URL palsu.
         final photoUrl = _handoverPhoto!.path;
         
         await BookingService.updateRentalHandover(
@@ -233,7 +223,6 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
-    // Navigasi di luar try: kegagalan pop tidak boleh tampil sebagai "Gagal".
     invalidateBookingData(ref);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

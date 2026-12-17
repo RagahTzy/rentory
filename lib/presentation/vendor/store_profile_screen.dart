@@ -1,10 +1,3 @@
-// lib/presentation/vendor/store_profile_screen.dart
-//
-// Profil Toko (route /vendor/store-profile): pengusaha mengubah data toko
-// & rekening. Toko diambil dari currentVendorProvider (berdasarkan user login,
-// bukan vendor_id yang ditulis di UI). Simpan → Hive lewat VendorService,
-// karena Mola API tidak punya konsep toko.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -43,7 +36,6 @@ class StoreProfileScreen extends ConsumerWidget {
                   actionLabel: 'Kembali',
                   onAction: () => context.pop(),
                 )
-              // key: form dibuat ulang hanya jika tokonya berganti.
               : _StoreProfileForm(key: ValueKey(vendor.id), vendor: vendor),
         ),
       ),
@@ -126,7 +118,6 @@ class _StoreProfileFormState extends ConsumerState<_StoreProfileForm> {
         tarifDendaPerHari: int.parse(_denda.text.trim()),
         persenDeposit: int.parse(_deposit.text.trim()),
         kebijakanBatal: _kebijakanBatal.text.trim(),
-        // Ambil di toko selalu ada (Key Design Decision #5).
         opsiPengambilan: ['ambil_di_toko', if (_diantar) 'diantar'],
         biayaAntarPerKm: _diantar ? int.parse(_biayaAntar.text.trim()) : 0,
         radiusAntarMaxKm: _diantar ? double.parse(_radiusAntar.text.trim()) : 0,
@@ -172,7 +163,6 @@ class _StoreProfileFormState extends ConsumerState<_StoreProfileForm> {
                   const SizedBox(height: 16),
                 ],
 
-                // Informasi Toko
                 _SectionHeader('Informasi Toko', AppIcons.storefront),
                 const SizedBox(height: 12),
                 _Field(
@@ -193,7 +183,6 @@ class _StoreProfileFormState extends ConsumerState<_StoreProfileForm> {
                 ),
                 const SizedBox(height: 24),
 
-                // Alamat & Lokasi
                 _SectionHeader('Alamat & Lokasi', AppIcons.mapPin),
                 const SizedBox(height: 12),
                 _Field(
@@ -245,7 +234,6 @@ class _StoreProfileFormState extends ConsumerState<_StoreProfileForm> {
                 ),
                 const SizedBox(height: 24),
 
-                // Kontak & Jam
                 _SectionHeader('Kontak & Jam Operasional', AppIcons.phone),
                 const SizedBox(height: 12),
                 _Field(
@@ -266,7 +254,6 @@ class _StoreProfileFormState extends ConsumerState<_StoreProfileForm> {
                 ),
                 const SizedBox(height: 24),
 
-                // Rekening (Key Design Decision #1)
                 _SectionHeader('Rekening Pembayaran', AppIcons.bank),
                 const SizedBox(height: 4),
                 Text(
@@ -300,7 +287,6 @@ class _StoreProfileFormState extends ConsumerState<_StoreProfileForm> {
                 ),
                 const SizedBox(height: 24),
 
-                // Kebijakan Sewa
                 _SectionHeader('Kebijakan Sewa', AppIcons.shield),
                 const SizedBox(height: 12),
                 Row(
@@ -340,7 +326,6 @@ class _StoreProfileFormState extends ConsumerState<_StoreProfileForm> {
                 ),
                 const SizedBox(height: 24),
 
-                // Opsi Pengambilan (Key Design Decision #5)
                 _SectionHeader('Opsi Pengambilan Barang', AppIcons.truck),
                 const SizedBox(height: 12),
                 Card(
@@ -441,7 +426,6 @@ class _StoreProfileFormState extends ConsumerState<_StoreProfileForm> {
   }
 }
 
-/// Status verifikasi toko (hanya admin yang bisa mengubah, jadi read-only).
 class _StatusCard extends StatelessWidget {
   final Vendor vendor;
   const _StatusCard({required this.vendor});
@@ -533,7 +517,6 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// Label di atas + TextFormField (gaya sama dengan form Daftar Toko).
 class _Field extends StatelessWidget {
   final TextEditingController controller;
   final String label;

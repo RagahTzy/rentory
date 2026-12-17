@@ -1,4 +1,3 @@
-// lib/presentation/auth/forgot_password_screen.dart
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -29,7 +28,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(seconds: 2)); // Simulate API call
+    await Future.delayed(const Duration(seconds: 2));
     if (!mounted) return;
     setState(() {
       _isLoading = false;

@@ -1,4 +1,3 @@
-// lib/presentation/admin/admin_dashboard_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,9 +13,6 @@ import '../../data/services/rental_hive_service.dart';
 import '../../data/services/vendor_service.dart';
 import '../shared/app_bar_actions.dart';
 
-/// Data ringkasan admin: semua toko (vendor_mock + Hive) dan semua
-/// booking/sewa/pembayaran dari Hive. Dulu semua getter mengembalikan [] →
-/// dashboard selalu 0.
 typedef AdminOverview = ({
   List<Vendor> vendors,
   List<Booking> bookings,
@@ -69,7 +65,6 @@ class AdminDashboardScreen extends ConsumerWidget {
     final thisMonthRevenue = _calculateThisMonthRevenue(payments);
     final openDisputes =
         PlatformService.allDisputesNow().where((d) => d.status != 'selesai').length;
-    // Kembali dari sub-layar → muat ulang angka (verifikasi/sengketa bisa berubah).
     Future<void> open(String path) async {
       await context.push(path);
       ref.invalidate(adminOverviewProvider);
@@ -79,7 +74,6 @@ class AdminDashboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Admin Dashboard'),
         actions: [
-          // Laporan masalah dari penyewa/toko masuk sebagai notifikasi admin.
           const NotificationAction(),
           IconButton(
             icon: const Icon(AppIcons.user),
@@ -96,7 +90,6 @@ class AdminDashboardScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Stats Overview
               Text('Ringkasan Platform', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 16),
               _AdminStatsGrid(
@@ -113,7 +106,6 @@ class AdminDashboardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 24),
 
-              // Quick Actions
               Text('Aksi Cepat', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 16),
               _AdminActionGrid(
@@ -127,7 +119,6 @@ class AdminDashboardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 24),
 
-              // Recent Activity
               Text('Aktivitas Terbaru', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 16),
               _RecentAdminActivity(
@@ -224,7 +215,6 @@ class _AdminActionItem {
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
-  /// Jumlah yang perlu ditindak (0 = tanpa badge).
   final int badge;
   _AdminActionItem(this.label, this.icon, this.color, this.onTap, {this.badge = 0});
 }
@@ -308,7 +298,6 @@ class _RecentAdminActivity extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    // Build lists first to avoid spread operator parsing issues
     final vendorCards = recentVendors.map((v) => Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
@@ -319,8 +308,6 @@ class _RecentAdminActivity extends StatelessWidget {
         ),
         title: Text(v.namaToko),
         subtitle: Text('${v.alamat}, ${v.kota} • ${formatDateTime(DateTime.parse(v.createdAt))}'),
-        // Dulu dua tombol Tolak/Setujui yang tidak berbuat apa-apa (dan
-        // terlalu lebar untuk HP). Keputusan diambil di layar verifikasi.
         trailing: const Icon(AppIcons.caretRight),
         onTap: () => context.push('/admin/vendor-verification'),
       ),
@@ -408,7 +395,6 @@ class _RecentAdminActivity extends StatelessWidget {
   }
 }
 
-// Helper: Grid with equal height rows
 class _EqualHeightGrid extends StatelessWidget {
   final int columns;
   final double spacing;

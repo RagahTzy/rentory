@@ -1,5 +1,3 @@
-// lib/presentation/payment/upload_proof_screen.dart
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,8 +24,6 @@ class _UploadProofScreenState extends ConsumerState<UploadProofScreen> {
   final ImagePicker _picker = ImagePicker();
   XFile? _proofPhoto;
   bool _isLoading = false;
-  // Hasil upload di sesi ini. Dulu layar me-watch provider upload di build →
-  // begitu dibuka langsung "mengupload" bukti kosong dan menampilkan sukses.
   Payment? _uploaded;
   String? _notes;
 
@@ -71,7 +67,6 @@ class _UploadProofScreenState extends ConsumerState<UploadProofScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Payment Info Card
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -124,7 +119,6 @@ class _UploadProofScreenState extends ConsumerState<UploadProofScreen> {
           ),
           const SizedBox(height: 24),
 
-          // Photo Upload
           Text('Foto Bukti Transfer', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           Text('Upload bukti transfer (screenshot/bukti transfer bank)', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
@@ -158,7 +152,6 @@ class _UploadProofScreenState extends ConsumerState<UploadProofScreen> {
           ),
           const SizedBox(height: 24),
 
-          // Notes
           Text('Catatan (Opsional)', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           TextField(
@@ -171,7 +164,6 @@ class _UploadProofScreenState extends ConsumerState<UploadProofScreen> {
           ),
           const SizedBox(height: 24),
 
-          // Upload Button / Status
           if (_uploaded != null || (payment.proofUrl ?? '').isNotEmpty) ...[
             Container(
               padding: const EdgeInsets.all(16),
@@ -227,9 +219,7 @@ class _UploadProofScreenState extends ConsumerState<UploadProofScreen> {
     setState(() => _isLoading = true);
 
     try {
-      // Simulate upload to storage
       await Future.delayed(const Duration(milliseconds: 1000));
-      // Simpan foto yang dipilih (path file / blob web), bukan URL palsu.
       final photoUrl = _proofPhoto!.path;
       
       final updated = await PaymentService.uploadProof(paymentId: widget.paymentId, proofUrl: photoUrl, notes: _notes);

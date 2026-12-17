@@ -1,4 +1,3 @@
-// lib/presentation/vendor/vendor_rentals_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,7 +29,6 @@ class VendorRentalsScreen extends ConsumerWidget {
   Widget _buildBody(AuthState authState, WidgetRef ref) {
     return authState.maybeWhen(
       authenticated: (user, profile) {
-        // Toko milik user login (Hive dulu, lalu vendor_mock), bukan mock langsung.
         final vendorAsync = ref.watch(currentVendorProvider);
         if (!vendorAsync.hasValue) return const Center(child: CircularProgressIndicator());
         final vendor = vendorAsync.value;
@@ -207,7 +205,6 @@ class _RentalCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            // Wrap: info pengambilan turun baris di HP kecil (dulu overflow 29–104 px).
             Wrap(
               spacing: 16,
               runSpacing: 4,

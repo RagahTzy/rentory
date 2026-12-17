@@ -1,5 +1,3 @@
-// lib/presentation/rental/return_screen.dart
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -28,7 +26,7 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
   XFile? _returnPhoto;
   bool _isLoading = false;
   String? _notes;
-  String _condition = 'baik'; // 'baik', 'rusak_ringan', 'rusak_berat'
+  String _condition = 'baik';
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +62,6 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
     final theme = Theme.of(context);
     final vendor = VendorService.vendorById(rental.vendorId);
     final isOverdue = rental.isOverdue;
-    // Denda per hari mengikuti aturan toko (Profil Toko), bukan angka tetap.
     final tarifDenda = vendor?.tarifDendaPerHari ?? 50000;
     final lateFee = isOverdue ? rental.daysOverdue * tarifDenda : 0;
 
@@ -73,7 +70,6 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Rental Info Card
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -156,7 +152,6 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
           ),
           const SizedBox(height: 24),
 
-          // Condition Selection
           Text('Kondisi Barang', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           SegmentedButton<String>(
@@ -170,7 +165,6 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
           ),
           const SizedBox(height: 24),
 
-          // Photo Upload
           Text('Foto Bukti Pengembalian', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           Text('Ambil foto barang saat dikembalikan', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
@@ -204,7 +198,6 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
           ),
           const SizedBox(height: 24),
 
-          // Notes
           Text('Catatan (Opsional)', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           TextField(
@@ -217,7 +210,6 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
           ),
           const SizedBox(height: 24),
 
-          // Price Summary
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -251,7 +243,6 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
           ),
           const SizedBox(height: 24),
 
-          // Submit Button
           FilledButton.icon(
             onPressed: _isLoading || _returnPhoto == null ? null : _submitReturn,
             icon: _isLoading
@@ -283,7 +274,6 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
     try {
       await Future.delayed(const Duration(milliseconds: 1000));
 
-      // Simpan foto yang dipilih (path file / blob web), bukan URL palsu.
       final photoUrl = _returnPhoto!.path;
       final isOverdue = currentRental.isOverdue;
       final tarifDenda = VendorService.vendorById(currentRental.vendorId)?.tarifDendaPerHari ?? 50000;
@@ -309,7 +299,6 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
-    // Navigasi di luar try: kegagalan pop tidak boleh tampil sebagai "Gagal".
     invalidateBookingData(ref);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

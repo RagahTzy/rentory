@@ -1,14 +1,11 @@
-// lib/core/utils/format_utils.dart
 import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
-/// Initialize Indonesian locale
 Future<void> initFormatUtils() async {
   await initializeDateFormatting('id_ID', null);
   Intl.defaultLocale = 'id_ID';
 }
 
-/// Format currency IDR
 String formatCurrency(int amount, {bool withSymbol = true}) {
   final formatter = NumberFormat.currency(
     locale: 'id_ID',
@@ -18,7 +15,6 @@ String formatCurrency(int amount, {bool withSymbol = true}) {
   return formatter.format(amount);
 }
 
-/// Format currency short (1.5jt, 250rb)
 String formatCurrencyShort(int amount) {
   if (amount >= 1000000000) {
     return '${(amount / 1000000000).toStringAsFixed(1)}M';
@@ -30,22 +26,18 @@ String formatCurrencyShort(int amount) {
   return amount.toString();
 }
 
-/// Format date
 String formatDate(DateTime date, {String pattern = 'dd MMM yyyy'}) {
   return DateFormat(pattern, 'id_ID').format(date);
 }
 
-/// Format date time
 String formatDateTime(DateTime date, {String pattern = 'dd MMM yyyy HH:mm'}) {
   return DateFormat(pattern, 'id_ID').format(date);
 }
 
-/// Format time only
 String formatTime(DateTime date, {String pattern = 'HH:mm'}) {
   return DateFormat(pattern, 'id_ID').format(date);
 }
 
-/// Format relative time (e.g., "2 hari lalu", "5 menit lagi")
 String formatRelativeTime(DateTime date) {
   final now = DateTime.now();
   final diff = date.difference(now).abs();
@@ -61,7 +53,6 @@ String formatRelativeTime(DateTime date) {
   }
 }
 
-/// Parse ISO8601 string to DateTime
 DateTime? parseDateTime(String? isoString) {
   if (isoString == null || isoString.isEmpty) return null;
   try {
@@ -71,7 +62,6 @@ DateTime? parseDateTime(String? isoString) {
   }
 }
 
-/// Format duration (e.g., "2 hari 3 jam")
 String formatDuration(DateTime start, DateTime end) {
   final diff = end.difference(start);
   final days = diff.inDays;
@@ -86,7 +76,6 @@ String formatDuration(DateTime start, DateTime end) {
   return parts.join(' ');
 }
 
-/// Calculate rental days (ceil)
 int calculateRentalDays(DateTime start, DateTime end) {
   final diff = end.difference(start);
   final days = diff.inDays;

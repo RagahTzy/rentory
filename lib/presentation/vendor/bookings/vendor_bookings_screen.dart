@@ -1,4 +1,3 @@
-// lib/presentation/vendor/bookings/vendor_bookings_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,7 +21,6 @@ class VendorBookingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // vendor_id selalu dari toko milik user login (bukan ditulis di UI).
     final vendorAsync = ref.watch(currentVendorProvider);
 
     return Scaffold(
@@ -187,7 +185,6 @@ class _BookingCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 10),
-            // Penyewa (dari buku kontak) + catatan blacklist toko + chat.
             Row(
               children: [
                 InitialAvatar(PlatformService.displayName(booking.userId), radius: 16),
@@ -242,7 +239,6 @@ class _BookingCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 12),
-            // Wrap: info pengambilan turun baris di HP kecil (dulu overflow 29–104 px).
             Wrap(
               spacing: 16,
               runSpacing: 4,
@@ -324,7 +320,6 @@ class _BookingCard extends ConsumerWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: FilledButton.icon(
-                        // Sewa sudah dibuat saat konfirmasi → lanjut di Transaksi Sewa.
                         onPressed: () => context.push('/vendor/rentals'),
                         icon: const Icon(AppIcons.handshake, size: 18),
                         label: const ButtonLabel('Lihat Sewa'),

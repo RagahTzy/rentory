@@ -1,7 +1,3 @@
-// lib/presentation/vendor/vendor_gate.dart
-//
-// Bungkus layar toko: vendor_id selalu dari toko milik user login
-// (currentVendorProvider), tidak pernah ditulis di UI.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

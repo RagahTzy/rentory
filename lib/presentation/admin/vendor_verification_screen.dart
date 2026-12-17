@@ -1,4 +1,3 @@
-// lib/presentation/admin/vendor_verification_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rentory/core/theme/app_icons.dart';
@@ -10,8 +9,6 @@ import '../../data/services/vendor_service.dart';
 import '../shared/button_label.dart';
 import 'admin_dashboard_screen.dart';
 
-/// Semua toko (mock + Hive). Dulu diambil dari fungsi yang selalu [] →
-/// layar ini selalu kosong.
 final adminVendorsProvider = FutureProvider.autoDispose<List<Vendor>>((ref) => VendorService.allVendors());
 
 class VendorVerificationScreen extends ConsumerWidget {
@@ -54,7 +51,6 @@ class VendorVerificationScreen extends ConsumerWidget {
     );
   }
 
-  /// Simpan status baru ke Hive lalu segarkan semua layar yang memakai data toko.
   Future<void> _saveStatus(BuildContext context, WidgetRef ref, Vendor vendor, String status, String message, {String? alasan}) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -220,8 +216,6 @@ class _VendorVerificationCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header: label status di bawah nama, supaya alamat tidak terjepit
-            // jadi 4 baris di HP 360 dp.
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -270,7 +264,6 @@ class _VendorVerificationCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
-            // Detail dua kolom (dulu tiga kolom → kontak & rekening terpotong).
             LayoutBuilder(
               builder: (context, constraints) {
                 final half = (constraints.maxWidth - 12) / 2;
@@ -300,7 +293,6 @@ class _VendorVerificationCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
-            // Actions
             Row(
               children: [
                 if (onApprove != null)
@@ -359,7 +351,6 @@ class _DetailItem extends StatelessWidget {
           children: [
             Icon(icon, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
             const SizedBox(width: 4),
-            // Nilai tanpa spasi (no. HP, jam) dikecilkan, jangan dipatah di tengah.
             Expanded(
               child: value.contains(' ')
                   ? text
@@ -372,7 +363,6 @@ class _DetailItem extends StatelessWidget {
   }
 }
 
-/// Kode opsi pengambilan → label yang dibaca manusia.
 String _opsiLabel(String kode) => switch (kode) {
       AppConstants.opsiAmbilDiToko => 'Ambil di Toko',
       AppConstants.opsiDiantar => 'Diantar',

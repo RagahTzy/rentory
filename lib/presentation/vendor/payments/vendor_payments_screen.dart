@@ -1,4 +1,3 @@
-// lib/presentation/vendor/payments/vendor_payments_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rentory/core/theme/app_icons.dart';
@@ -16,7 +15,6 @@ class VendorPaymentsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // vendor_id dari toko milik user login (Hive dulu, lalu vendor_mock).
     final vendorAsync = ref.watch(currentVendorProvider);
 
     return vendorAsync.when(

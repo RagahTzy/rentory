@@ -1,7 +1,3 @@
-// lib/presentation/vendor/vendor_customers_screen.dart
-//
-// Data penyewa per toko (DESIGN.md §B.7): riwayat sewa di toko ini, total
-// bayar, catatan internal, dan blacklist (hanya berlaku di toko ini).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -29,7 +25,6 @@ class VendorCustomersScreen extends StatelessWidget {
       );
 }
 
-/// Ringkasan satu penyewa di toko ini.
 class _Customer {
   final String userId;
   final List<Booking> bookings;

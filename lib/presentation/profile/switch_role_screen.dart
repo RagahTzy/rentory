@@ -1,7 +1,3 @@
-// lib/presentation/profile/switch_role_screen.dart
-//
-// "Satu akun, dua peran" (DESIGN.md §4): pemilik toko bisa pindah antara
-// mode Penyewa (Beranda) dan mode Toko (Dashboard) tanpa ganti akun.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

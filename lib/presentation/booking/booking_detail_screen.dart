@@ -1,4 +1,3 @@
-// lib/presentation/booking/booking_detail_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -64,7 +63,6 @@ class _BookingDetailContent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Status Header
           Card(
             color: statusColor.withValues(alpha: 0.1),
             child: Padding(
@@ -88,7 +86,6 @@ class _BookingDetailContent extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Vendor Info
           if (vendor != null) ...[
             Card(
               child: Padding(
@@ -139,7 +136,6 @@ class _BookingDetailContent extends StatelessWidget {
             const SizedBox(height: 16),
           ],
 
-          // Booking Details
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -159,7 +155,6 @@ class _BookingDetailContent extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Price Breakdown
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -182,7 +177,6 @@ class _BookingDetailContent extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Actions
           _BookingActions(booking: booking),
         ],
       ),
@@ -241,7 +235,6 @@ class _DetailRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(child: Text(label, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600) : theme.textTheme.bodyMedium)),
           const SizedBox(width: 12),
-          // Nilai panjang (mis. periode tanggal) turun baris, tidak overflow.
           Expanded(child: Text(value, textAlign: TextAlign.end, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary) : theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500))),
         ],
       ),
@@ -264,8 +257,6 @@ class _InfoItem extends StatelessWidget {
         Icon(icon, size: 20, color: theme.colorScheme.primary),
         const SizedBox(height: 4),
         Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
-        // Nilai satu kata (jam "07:00-23:00", no. HP) dikecilkan agar muat satu
-        // baris; dulu dipotong di tengah ("23:0│0"). Yang berspasi boleh turun baris.
         if (value.contains(' '))
           Text(value, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center)
         else
@@ -282,8 +273,6 @@ class _BookingActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    // Batalkan & Bayar DP hanya untuk penyewa pemilik booking; pemilik toko
-    // juga membuka layar ini dari Kelola Booking.
     final isRenter = ref.watch(authStateProvider).maybeWhen(
       authenticated: (user, _) => user.id == booking.userId,
       orElse: () => false,
@@ -346,7 +335,6 @@ class _BookingActions extends ConsumerWidget {
     if (confirmed != true) return;
 
     try {
-      // Disimpan ke Hive (dulu hanya mengubah list mock di memori).
       await BookingService.cancelBooking(booking.id);
       invalidateBookingData(ref);
       if (!context.mounted) return;

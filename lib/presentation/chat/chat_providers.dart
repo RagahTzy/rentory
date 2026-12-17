@@ -1,8 +1,3 @@
-// lib/presentation/chat/chat_providers.dart
-//
-// Chat penyewa ↔ toko (Hive). Satu percakapan per pasangan toko–penyewa:
-// key `toko_<vendorId>_<userId>`. participant1 = penyewa (user ID),
-// participant2 = toko (vendor ID) — sisi toko dibaca lewat currentVendorProvider.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,7 +10,6 @@ import '../../data/services/platform_service.dart';
 import '../../data/services/rental_hive_service.dart';
 import '../../data/services/vendor_service.dart';
 
-/// Identitas user saat chat: ID yang dipakai di room (user ID atau vendor ID).
 typedef ChatIdentity = ({String userId, String userName, Vendor? vendor});
 
 final chatIdentityProvider = FutureProvider.autoDispose<ChatIdentity?>((ref) async {
@@ -25,7 +19,6 @@ final chatIdentityProvider = FutureProvider.autoDispose<ChatIdentity?>((ref) asy
   return (userId: auth.user.id, userName: auth.user.nama, vendor: vendor);
 });
 
-/// Semua percakapan milik user (sebagai penyewa) dan tokonya (sebagai toko).
 final chatRoomsProvider = FutureProvider.autoDispose<List<ChatRoom>>((ref) async {
   final me = await ref.watch(chatIdentityProvider.future);
   if (me == null) return const [];
@@ -47,7 +40,6 @@ final chatMessagesProvider = FutureProvider.autoDispose.family<List<ChatMessage>
   (ref, key) => RentalHiveService.getMessages(key),
 );
 
-/// Jumlah pesan belum dibaca (badge ikon chat).
 final unreadChatCountProvider = FutureProvider.autoDispose<int>((ref) async {
   final me = await ref.watch(chatIdentityProvider.future);
   if (me == null) return 0;
@@ -55,15 +47,11 @@ final unreadChatCountProvider = FutureProvider.autoDispose<int>((ref) async {
   return rooms.fold<int>(0, (sum, r) => sum + unreadFor(r, me));
 });
 
-/// Sisi user di sebuah room: true = penyewa (participant1).
 bool isRenterSide(ChatRoom room, ChatIdentity me) => room.participant1Id == me.userId;
 
 int unreadFor(ChatRoom room, ChatIdentity me) =>
     isRenterSide(room, me) ? room.unreadCount1 : (room.participant2Id == me.vendor?.id ? room.unreadCount2 : 0);
 
-/// Nama lawan bicara.
-/// Nama lawan bicara. Sisi toko pakai nama toko terbaru (bisa sudah diganti
-/// sejak room dibuat); sisi penyewa pakai nama dari buku kontak jika ada.
 String otherName(ChatRoom room, ChatIdentity me) {
   if (isRenterSide(room, me)) {
     return VendorService.vendorById(room.participant2Id)?.namaToko ?? room.participant2Name;
@@ -80,7 +68,6 @@ void invalidateChat(WidgetRef ref, [String? key]) {
   }
 }
 
-/// Penyewa → toko: buka (atau buat) percakapan, lalu masuk ruang chat.
 Future<void> openChatWithStore(BuildContext context, WidgetRef ref, Vendor vendor) async {
   final auth = ref.read(authStateProvider);
   if (auth is! Authenticated) return;
@@ -101,7 +88,6 @@ Future<void> openChatWithStore(BuildContext context, WidgetRef ref, Vendor vendo
   if (context.mounted) context.push('/chat/${room.key}');
 }
 
-/// Toko → penyewa: buka (atau buat) percakapan dengan penyewa tertentu.
 Future<void> openChatWithRenter(BuildContext context, WidgetRef ref, Vendor vendor, String renterId) async {
   final room = await RentalHiveService.getOrCreateChatRoom(
     type: 'toko',

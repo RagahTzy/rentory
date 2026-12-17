@@ -1,13 +1,7 @@
-// lib/data/services/app_notify.dart
-//
-// Kirim notifikasi in-app (Hive) saat terjadi kejadian penting: booking baru,
-// dikonfirmasi/ditolak, bukti bayar masuk, pembayaran diverifikasi, chat, dll.
-// Gagal kirim notifikasi tidak boleh menggagalkan aksi utamanya.
 import 'rental_hive_service.dart';
 import 'vendor_service.dart';
 
 class AppNotify {
-  /// `referenceType: 'route'` → `referenceId` adalah path tujuan saat diketuk.
   static Future<void> user(
     String userId, {
     required String title,
@@ -27,11 +21,9 @@ class AppNotify {
         referenceType: referenceType,
       );
     } catch (_) {
-      // Box notifikasi belum siap (mis. di test) → abaikan.
     }
   }
 
-  /// Notifikasi ke pemilik toko (user Mola yang memiliki `vendorId`).
   static Future<void> vendorOwner(
     String vendorId, {
     required String title,

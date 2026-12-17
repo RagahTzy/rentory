@@ -1,6 +1,3 @@
-// lib/presentation/product/favorites_screen.dart
-//
-// Barang favorit user (ID di Hive, data barang dari katalog Mola API).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

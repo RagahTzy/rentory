@@ -1,4 +1,3 @@
-// lib/data/models/user.dart
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'user.freezed.dart';
@@ -11,19 +10,15 @@ abstract class User with _$User {
     required String email,
     required String nama,
     required String noHp,
-    required String role, // 'penyewa' | 'pengusaha' | 'admin'
+    required String role,
     required bool isVerified,
-    required String status, // 'aktif' | 'menunggu_verifikasi' | 'ditolak' | 'ditangguhkan'
+    required String status,
     String? createdAt,
     String? alamat,
     String? noIdentitas,
     String? fotoIdentitas,
-    String? vendorId, // untuk pengusaha
+    String? vendorId,
   }) = _User;
 
   factory User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);
 }
-
-// Dibentuk dari profil Mola Store API (/profile) oleh AuthService.userFromMola.
-// Password tidak pernah disimpan di model ini.
-// Catatan: AuthState ada di lib/core/auth/auth_state.dart (satu-satunya sumber).

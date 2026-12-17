@@ -1,4 +1,3 @@
-// lib/presentation/home/home_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,19 +21,15 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _currentIndex = 0;
-  /// Slug kategori Mola API yang dipilih; null = semua.
   String? _selectedCategory;
 
-  /// Jumlah barang yang ditampilkan di "Barang Populer" (sisanya lewat Cari).
   static const _popularCount = 20;
 
-  // Mock user location (Bandung center)
   final double _userLat = -6.9175;
   final double _userLng = 107.6191;
 
   @override
   Widget build(BuildContext context) {
-    // Katalog dari Mola Store API (GET /products + /categories).
     final catalog = ref.watch(catalogProvider);
     final vendors = VendorService.activeVendorsNow();
 
@@ -61,8 +56,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: _currentIndex == 0 ? _buildHomeTab(data, vendors) : _buildCategoriesTab(data.categories),
         ),
       ),
-      // Tab 0–1 berganti isi; 2–4 membuka halaman sendiri (dulu tab "Sewa Saya"
-      // & "Chat" hanya menampilkan Kategori, jadi Booking/Sewa Saya tak terjangkau).
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         type: BottomNavigationBarType.fixed,
@@ -102,7 +95,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Search bar
           GestureDetector(
             onTap: () => context.push('/search'),
             child: Container(
@@ -129,7 +121,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           const SizedBox(height: 16),
 
-          // Category chips
           SizedBox(
             height: 40,
             child: ListView.builder(
@@ -156,9 +147,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           const SizedBox(height: 16),
 
-          // Nearby vendors
           if (vendors.isNotEmpty) ...[
-            // "Lihat Semua" dihapus: belum ada halaman daftar toko (dulu tombol kosong).
             Text('Toko Terdekat', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             SizedBox(
@@ -176,7 +165,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             const SizedBox(height: 24),
           ],
 
-          // Products
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -188,8 +176,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            // Tinggi kartu = foto + blok teks yang ikut skala huruf (dulu rasio
-            // tetap 0.72 → kartu meluber 41 px saat huruf diperbesar).
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
               mainAxisExtent: 120 + MediaQuery.textScalerOf(context).scale(140),
@@ -241,8 +227,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header mengisi sisa tinggi kartu (dulu fix 80px sehingga total
-            // isi > tinggi list 160px dan terjadi RenderFlex overflow).
             Expanded(
               child: Container(
                 width: double.infinity,

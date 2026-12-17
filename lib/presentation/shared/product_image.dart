@@ -1,4 +1,3 @@
-// lib/presentation/shared/product_image.dart
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -9,13 +8,11 @@ import 'package:rentory/core/theme/app_icons.dart';
 import '../../data/models/product.dart';
 import '../../data/services/product_service.dart';
 
-/// Foto produk dari CDN Mola Store API (di-cache), dengan placeholder bila kosong/gagal.
 class ProductImage extends StatelessWidget {
   final String? url;
   final double iconSize;
   const ProductImage({super.key, required this.url, this.iconSize = 32});
 
-  /// Foto pertama produk (untuk kartu / thumbnail).
   ProductImage.of(Product product, {super.key, this.iconSize = 32})
       : url = product.foto.isEmpty ? null : product.foto.first;
 
@@ -32,9 +29,6 @@ class ProductImage extends StatelessWidget {
       color: scheme.surfaceContainerHighest,
       child: Center(child: Icon(AppIcons.image, size: iconSize, color: scheme.outline)),
     );
-    // Web: server gambar Mola (/storage/...) tidak mengirim header CORS, jadi
-    // unduhan byte oleh Flutter web selalu gagal. `fallback` menampilkan gambar
-    // lewat elemen <img> browser (tanpa CORS; SVG juga ikut tampil).
     if (kIsWeb) {
       return Image.network(
         src,
@@ -45,7 +39,6 @@ class ProductImage extends StatelessWidget {
         errorBuilder: (_, _, _) => broken,
       );
     }
-    // HP: 5 produk Mola (Aksesoris) berupa SVG → tidak bisa didekode Image biasa.
     if (Uri.tryParse(src)?.path.toLowerCase().endsWith('.svg') ?? false) {
       return SvgPicture.network(
         src,
@@ -65,7 +58,6 @@ class ProductImage extends StatelessWidget {
   }
 }
 
-/// Foto kecil produk (dari katalog Mola API) untuk kartu booking / sewa.
 class ProductThumb extends ConsumerWidget {
   final String productId;
   final double size;
@@ -86,7 +78,6 @@ class ProductThumb extends ConsumerWidget {
   }
 }
 
-/// Tampilan standar saat katalog API gagal dimuat.
 class ApiErrorView extends StatelessWidget {
   final Object error;
   final VoidCallback onRetry;

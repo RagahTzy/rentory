@@ -1,4 +1,3 @@
-// lib/presentation/rental/rental_providers.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/auth/auth_state.dart';
 import '../../data/models/rental.dart';

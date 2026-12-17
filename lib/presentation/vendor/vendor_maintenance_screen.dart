@@ -1,7 +1,3 @@
-// lib/presentation/vendor/vendor_maintenance_screen.dart
-//
-// Maintenance barang (DESIGN.md §B.8): catat perbaikan + biaya. Selama
-// berjalan, barang berstatus `maintenance` di katalog dan tidak bisa dibooking.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,7 +35,6 @@ class _MaintenanceBody extends ConsumerStatefulWidget {
 
 class _MaintenanceBodyState extends ConsumerState<_MaintenanceBody> {
   void _changed() {
-    // Status barang di katalog ikut berubah (tersedia ↔ maintenance).
     ref.invalidate(catalogProvider);
     setState(() {});
   }

@@ -1,4 +1,3 @@
-// lib/data/models/booking.dart
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -14,10 +13,10 @@ abstract class Booking with _$Booking {
     @HiveField(2) required String vendorId,
     @HiveField(3) required String productId,
     @HiveField(4) required int qty,
-    @HiveField(5) required String startDate, // ISO8601
-    @HiveField(6) required String endDate,   // ISO8601
-    @HiveField(7) required String status,    // 'menunggu' | 'dikonfirmasi' | 'ditolak' | 'dibatalkan'
-    @HiveField(8) required String pickupOption, // 'ambil_di_toko' | 'diantar'
+    @HiveField(5) required String startDate,
+    @HiveField(6) required String endDate,
+    @HiveField(7) required String status,
+    @HiveField(8) required String pickupOption,
     @HiveField(9) String? deliveryAddress,
     @HiveField(10) required int deliveryFee,
     @HiveField(11) required int subtotal,

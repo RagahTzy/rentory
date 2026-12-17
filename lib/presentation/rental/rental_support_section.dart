@@ -1,7 +1,3 @@
-// lib/presentation/rental/rental_support_section.dart
-//
-// Bagian bawah Detail Sewa: chat lawan transaksi, beri ulasan (sewa selesai),
-// laporkan masalah (sengketa ke admin), dan status sengketa sewa ini.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

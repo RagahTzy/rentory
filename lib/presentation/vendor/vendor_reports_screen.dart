@@ -1,7 +1,3 @@
-// lib/presentation/vendor/vendor_reports_screen.dart
-//
-// Laporan toko (DESIGN.md §B.9): pendapatan per periode, grafik, status
-// booking, barang paling laku, dan ekspor PDF.
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';

@@ -1,4 +1,3 @@
-// lib/core/theme/app_theme.dart
 import 'package:flutter/material.dart';
 
 class AppTheme {
@@ -23,15 +22,11 @@ class AppTheme {
       secondaryContainer: Color(0xFFD1FAE5),
       tertiary: accentColor,
       tertiaryContainer: Color(0xFFFEF3C7),
-      // Tanpa ini *Container jatuh ke warna dasarnya (errorContainer = error),
-      // jadi kotak error merah pekat dengan teks merah → tidak terbaca.
       onPrimaryContainer: Color(0xFF1E3A8A),
       onSecondaryContainer: Color(0xFF064E3B),
       onTertiaryContainer: Color(0xFF78350F),
       errorContainer: Color(0xFFFEE2E2),
       onErrorContainer: Color(0xFF991B1B),
-      // Tanpa ini outlineVariant = onSurface (hitam): garis TabBar, border chip,
-      // dan pemisah jadi hitam pekat.
       outline: Color(0xFF94A3B8),
       outlineVariant: Color(0xFFE2E8F0),
       surfaceContainerHigh: Color(0xFFF1F5F9),

@@ -1,18 +1,9 @@
-// lib/presentation/shared/photo_view.dart
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 
 import 'photo_view_file_stub.dart' if (dart.library.io) 'photo_view_file_io.dart';
 
-/// Foto dari image_picker atau URL: bukti transfer, serah terima, pengembalian.
-///
-/// - URL http(s) / blob (web) → Image.network
-/// - path file lokal (Android/iOS) → Image.file
-///
-/// Dulu pratinjau memakai `Image.file(File(...))` → error di Chrome (dart:io
-/// tidak ada di web), dan yang disimpan URL palsu example.com → foto tidak
-/// pernah tampil di layar pemilik toko.
 class PhotoView extends StatelessWidget {
   final String path;
   final double? height;

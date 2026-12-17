@@ -124,9 +124,6 @@ class _BookingPaymentContent extends ConsumerWidget {
     );
   }
 
-  /// Buat data pembayaran dulu (dulu hanya ID acak ke route yang tidak ada),
-  /// lalu buka layar upload bukti. Pembayaran yang belum ada buktinya tidak
-  /// muncul di daftar verifikasi toko.
   Future<void> _startPayment(BuildContext context, WidgetRef ref, Booking booking, String type, int amount) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -264,7 +261,6 @@ class _PaymentListItem extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Wrap: label tipe + status turun baris di HP sempit (dulu Row + Spacer).
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

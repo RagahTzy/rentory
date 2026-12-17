@@ -1,4 +1,3 @@
-// lib/presentation/auth/register_screen.dart
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -48,9 +47,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
 
     try {
-      // AuthService.register sudah simpan token & ambil /profile,
-      // tapi state login di Riverpod harus diisi di sini (dulu tidak →
-      // selalu error "Session not found" walau akun sudah terbuat).
       final session = await AuthService.register(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),

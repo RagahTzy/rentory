@@ -1,4 +1,3 @@
-// lib/presentation/shared/splash_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -37,14 +36,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
   }
 
   Future<void> _navigate() async {
-    // Animasi splash & pengecekan token (SharedPreferences → /auth/me) berjalan paralel.
     final results = await Future.wait<Object?>([
       Future<void>.delayed(const Duration(seconds: 3)),
       ref.read(authStateProvider.notifier).restoreSession(),
     ]);
     if (!mounted) return;
 
-    // Token masih berlaku → langsung ke halaman sesuai role, tanpa login ulang.
     final user = results[1] as User?;
     context.go(user == null ? '/auth/login' : homePathFor(user));
   }

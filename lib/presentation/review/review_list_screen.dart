@@ -1,4 +1,3 @@
-// lib/presentation/review/review_list_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rentory/core/theme/app_icons.dart';
@@ -45,12 +44,10 @@ class ReviewListScreen extends ConsumerWidget {
             );
           }
 
-          // Calculate average rating
           final avgRating = reviews.fold<int>(0, (sum, r) => sum + r.rating) / reviews.length;
 
           return Column(
             children: [
-              // Summary Card
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
@@ -91,7 +88,6 @@ class ReviewListScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              // Reviews List
               Expanded(
                 child: ListView.builder(
                   padding: const EdgeInsets.all(16),
@@ -164,7 +160,6 @@ class _ReviewCard extends StatelessWidget {
   }
 }
 
-// Providers
 final reviewsByVendorProvider = FutureProvider.family<List<Review>, String>((ref, vendorId) async {
   return RentalHiveService.getReviewsByVendor(vendorId);
 });

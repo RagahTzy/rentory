@@ -1,17 +1,3 @@
-// lib/core/theme/app_icons.dart
-//
-// Ikon Phosphor (gaya Regular) sebagai `const IconData` biasa.
-//
-// Kenapa tidak langsung memakai `PhosphorIconsRegular` dari phosphor_flutter?
-// Sejak Flutter 3.47, `IconData` adalah `final class`, sedangkan phosphor_flutter
-// 2.1.0 (versi terbaru) masih `extends IconData`, sehingga library Dart-nya gagal
-// dikompilasi. Font-nya sendiri tetap valid, jadi kita pakai font dari paket
-// tersebut (fontPackage: 'phosphor_flutter') dengan codepoint yang sama persis.
-//
-// Menambah ikon baru: cari namanya di https://phosphoricons.com, lalu salin
-// codepoint-nya dari
-//   <pub-cache>/phosphor_flutter-2.1.0/lib/src/phosphor_icons_regular.dart
-// (baris `static const <nama> = PhosphorFlatIconData(0x...., 'Regular')`).
 import 'package:flutter/widgets.dart';
 
 abstract final class AppIcons {
@@ -78,26 +64,19 @@ abstract final class AppIcons {
     static const IconData wrench = IconData(0xe5d4, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
     static const IconData x = IconData(0xe4f6, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
 
-    // Tambahan untuk Payment/Receipt
       static const IconData download = IconData(0xe20a, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
       static const IconData printer = IconData(0xe3dc, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
 
-      // Tambahan untuk Vendor Dashboard
         static const IconData threeDots = IconData(0xe1fe, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
         static const IconData trash = IconData(0xe4a6, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
         static const IconData filter = IconData(0xe266, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
   
-        // Tambahan untuk Store Profile
             static const IconData save = IconData(0xe248, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
             static const IconData camera = IconData(0xe10e, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
 
-            // Tambahan untuk Review/Rating
-            // Bintang penuh/setengah = font PhosphorFill (codepoint dari phosphor_icons_fill.dart).
-            // Dulu 0xe468/0xe469 (tidak ada di font) → kotak kosong & build release web gagal.
             static const IconData starFill = IconData(0xe46a, fontFamily: 'PhosphorFill', fontPackage: _fontPackage);
             static const IconData starHalf = IconData(0xe70a, fontFamily: 'PhosphorFill', fontPackage: _fontPackage, matchTextDirection: true);
           
-  // Tambahan Phase 6–7 (chat, moderasi, sengketa, laporan, favorit).
   static const IconData paperPlaneRight = IconData(0xe396, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
   static const IconData prohibit = IconData(0xe3de, fontFamily: _fontFamily, fontPackage: _fontPackage);
   static const IconData scales = IconData(0xe750, fontFamily: _fontFamily, fontPackage: _fontPackage);

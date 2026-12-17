@@ -1,4 +1,3 @@
-// lib/presentation/profile/edit_profile_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -55,7 +54,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           }
         }
       }
-      // Fallback ke user data
       _nameController.text = _nameController.text.isEmpty ? user.nama : _nameController.text;
       _phoneController.text = _phoneController.text.isEmpty ? user.noHp : _phoneController.text;
     }
@@ -104,7 +102,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     try {
       String? birthDateIso;
       
-      // Parse birth date first
       if (_birthDateController.text.isNotEmpty) {
         try {
           final parts = _birthDateController.text.split('/');
@@ -115,11 +112,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             birthDateIso = '$year-${month.toString().padLeft(2, '0')}-${day.toString().padLeft(2, '0')}';
           }
         } catch (_) {
-          // Ignore parse error
         }
       }
 
-      // Build UpdateProfileRequest
       final request = UpdateProfileRequest(
         name: _nameController.text.trim(),
         phone: _phoneController.text.trim(),
@@ -128,15 +123,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         birthDate: birthDateIso,
       );
 
-      // Update profile via API
       await AuthService.updateProfile(request);
 
-      // Upload avatar if picked
       if (_pickedAvatar != null) {
         await AuthService.uploadAvatar(_pickedAvatar!.path);
       }
 
-      // Refresh auth state
       await ref.read(authStateProvider.notifier).refreshProfile();
 
       if (!mounted) return;
@@ -171,7 +163,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  // Avatar
                   Center(
                     child: Stack(
                       children: [
@@ -207,7 +198,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Nama
                   TextFormField(
                     controller: _nameController,
                     decoration: const InputDecoration(
@@ -219,7 +209,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Email (read-only)
                   TextFormField(
                     initialValue: user.email,
                     decoration: InputDecoration(
@@ -233,7 +222,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // No HP
                   TextFormField(
                     controller: _phoneController,
                     decoration: const InputDecoration(
@@ -247,7 +235,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Jenis Kelamin
                   TextFormField(
                     controller: _genderController,
                     decoration: const InputDecoration(
@@ -283,7 +270,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Tanggal Lahir
                   TextFormField(
                     controller: _birthDateController,
                     decoration: const InputDecoration(
@@ -297,7 +283,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Alamat
                   TextFormField(
                     controller: _addressController,
                     decoration: const InputDecoration(
@@ -311,7 +296,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // ID Akun (read-only)
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -336,7 +320,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Save button
                   FilledButton(
                     onPressed: _isLoading ? null : _saveProfile,
                     style: FilledButton.styleFrom(

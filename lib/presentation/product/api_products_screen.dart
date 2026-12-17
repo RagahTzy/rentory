@@ -1,14 +1,3 @@
-// lib/presentation/product/api_products_screen.dart
-//
-// CRUD produk ke Mola Store API memakai endpoint /products (wajib Bearer
-// token hasil login + role admin):
-//   GET    /products              → daftar (Read, dengan pagination & filter)
-//   POST   /products              → tambah (Create)
-//   PUT    /products/{id}         → ubah   (Update)
-//   DELETE /products/{id}         → hapus  (Delete)
-//   GET    /products/search       → cari
-//   GET    /products/category/{id} → filter kategori
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -34,7 +23,6 @@ class _ApiProductsScreenState extends ConsumerState<ApiProductsScreen> {
   final _searchController = TextEditingController();
   final List<MolaProduct> _products = [];
 
-  /// Produk hasil POST. Mola API menyimpan data, jadi ID dari server valid.
   int _fetched = 0;
   int _serverTotal = 0;
   int _currentPage = 1;
@@ -55,7 +43,6 @@ class _ApiProductsScreenState extends ConsumerState<ApiProductsScreen> {
     super.dispose();
   }
 
-  // ---------------------------------------------------------------- READ (GET)
   Future<void> _load({bool more = false}) async {
     setState(() {
       if (more) {
@@ -97,7 +84,6 @@ class _ApiProductsScreenState extends ConsumerState<ApiProductsScreen> {
     }
   }
 
-  // ------------------------------------------------------------- CREATE (POST)
   Future<void> _create() async {
     final data = await _openForm();
     if (data == null) return;
@@ -112,7 +98,6 @@ class _ApiProductsScreenState extends ConsumerState<ApiProductsScreen> {
     });
   }
 
-  // -------------------------------------------------------------- UPDATE (PUT)
   Future<void> _edit(MolaProduct product) async {
     final data = await _openForm(initial: product);
     if (data == null) return;
@@ -132,7 +117,6 @@ class _ApiProductsScreenState extends ConsumerState<ApiProductsScreen> {
     });
   }
 
-  // ----------------------------------------------------------- DELETE (DELETE)
   Future<void> _delete(MolaProduct product) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -163,7 +147,6 @@ class _ApiProductsScreenState extends ConsumerState<ApiProductsScreen> {
     });
   }
 
-  // ------------------------------------------------------------------ helpers
   Future<void> _run(Future<void> Function() action) async {
     showDialog<void>(
       context: context,
@@ -211,7 +194,6 @@ class _ApiProductsScreenState extends ConsumerState<ApiProductsScreen> {
     );
   }
 
-  // ---------------------------------------------------------------------- UI
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -335,7 +317,6 @@ class _ProductTile extends StatelessWidget {
   }
 }
 
-/// Form tambah/ubah produk. Mengembalikan body JSON untuk POST/PUT.
 class ApiProductFormScreen extends StatefulWidget {
   final MolaProduct? initial;
   const ApiProductFormScreen({super.key, this.initial});

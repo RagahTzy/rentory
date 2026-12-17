@@ -1,4 +1,3 @@
-// lib/presentation/profile/profile_screen.dart
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +11,6 @@ import '../../data/models/user.dart';
 import '../../data/models/vendor.dart';
 import '../../data/providers/vendor_providers.dart';
 
-/// Profil pengguna berdasarkan data GET Mola API /profile.
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
@@ -47,7 +45,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (ok != true || !mounted) return;
 
     setState(() => _loggingOut = true);
-    // Token dihapus dari SharedPreferences; guard router mengarahkan ke login.
     await ref.read(authStateProvider.notifier).logout();
     if (mounted) context.go('/auth/login');
   }
@@ -57,7 +54,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final authState = ref.watch(authStateProvider);
     final user = authState is Authenticated ? authState.user : null;
     final profile = authState is Authenticated ? authState.profile : null;
-    // Toko dari Hive/vendor_mock lewat provider yang sama dengan dashboard.
     final vendor = ref.watch(currentVendorProvider).value;
 
     return Scaffold(
@@ -203,7 +199,6 @@ class _InfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = profile;
     final rows = <(IconData, String, String?)>[
-      // ID user Mola API — dipakai sebagai `userId` toko di vendor_mock.dart.
       (AppIcons.hash, 'ID Akun', user.id),
       (AppIcons.envelope, 'Email', user.email),
       (AppIcons.phone, 'No. HP', user.noHp),
@@ -231,7 +226,6 @@ class _InfoCard extends StatelessWidget {
   }
 }
 
-/// Data toko milik pengusaha (dari vendor_mock.dart, ditautkan lewat user.vendorId).
 class _StoreCard extends StatelessWidget {
   final Vendor vendor;
   const _StoreCard({required this.vendor});
@@ -278,7 +272,6 @@ class _StoreCard extends StatelessWidget {
   }
 }
 
-/// Card daftar toko baru untuk Penyewa yang mau jadi Pengusaha.
 class _RegisterStoreCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {

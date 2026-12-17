@@ -1,4 +1,3 @@
-// lib/presentation/product/product_search_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,7 +19,6 @@ class ProductSearchScreen extends ConsumerStatefulWidget {
 class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
   final _searchController = TextEditingController();
   String _query = '';
-  /// Slug kategori Mola API; null = semua.
   String? _selectedCategory;
   static const int _priceCeiling = 10000000;
   int _minPrice = 0;
@@ -30,7 +28,6 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
   final List<String> _sortOptions = ['Rating Tertinggi', 'Harga Termurah', 'Harga Termahal', 'Terdekat'];
   final List<String> _sortValues = ['rating', 'harga_asc', 'harga_desc', 'jarak'];
 
-  // Mock user location
   final double _userLat = -6.9175;
   final double _userLng = 107.6191;
 
@@ -40,11 +37,9 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
     super.dispose();
   }
 
-  /// Filter & urutkan katalog API (yang sudah dimuat) di sisi client.
   List<Product> _getFilteredProducts(Catalog catalog) {
     var products = catalog.available;
 
-    // Search query (nama & deskripsi dari API)
     if (_query.isNotEmpty) {
       final q = _query.toLowerCase();
       products = products
@@ -52,15 +47,12 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
           .toList();
     }
 
-    // Category filter
     if (_selectedCategory != null) {
       products = products.where((p) => p.categoryId == _selectedCategory).toList();
     }
 
-    // Price filter
     products = products.where((p) => p.hargaPerHari >= _minPrice && p.hargaPerHari <= _maxPrice).toList();
 
-    // Sort
     switch (_sortBy) {
       case 'rating':
         products.sort((a, b) => b.ratingRata.compareTo(a.ratingRata));
@@ -80,7 +72,6 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
     return products;
   }
 
-  /// Jarak (km) dari lokasi user ke toko pemilik produk (Haversine).
   double _distanceKm(Product product) {
     final vendor = VendorService.vendorById(product.vendorId);
     if (vendor == null) return double.infinity;
@@ -131,7 +122,6 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
       ),
       body: Column(
         children: [
-          // Filter chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -158,7 +148,6 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
             ),
           ),
 
-          // Results
           Expanded(
             child: catalog.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -168,8 +157,6 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
                 if (products.isEmpty) return _buildEmptyState();
                 return GridView.builder(
                   padding: const EdgeInsets.all(16),
-                  // Tinggi kartu = foto + blok teks yang ikut skala huruf (dulu rasio
-                  // tetap 0.72 → kartu meluber 41 px saat huruf diperbesar).
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     mainAxisExtent: 120 + MediaQuery.textScalerOf(context).scale(140),
@@ -321,8 +308,6 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      // StatefulBuilder: bottom sheet punya state sendiri, jadi setState milik
-      // layar induk saja tidak cukup untuk menggerakkan slider radius.
       builder: (context) => StatefulBuilder(
         builder: (context, setSheetState) {
           void update(VoidCallback fn) {
@@ -342,7 +327,6 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
                   onChanged: (v) {
                     if (v == null) return;
                     update(() => _sortBy = v);
-                    // Opsi "Terdekat" tetap membuka sheet agar radius bisa diatur.
                     if (v != 'jarak') Navigator.pop(context);
                   },
                   child: Column(

@@ -1,8 +1,3 @@
-// lib/presentation/admin/moderation_screen.dart
-//
-// Moderasi admin (DESIGN.md §C.2): turunkan barang, hapus ulasan bermasalah,
-// blokir user. Disimpan di Hive (PlatformService); barang diturunkan hilang
-// dari katalog & tidak bisa dibooking, user diblokir tidak bisa login.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,7 +21,6 @@ import '../../data/services/app_notify.dart';
 
 final adminReviewsProvider = FutureProvider.autoDispose<List<Review>>((ref) => RentalHiveService.getAllReviews());
 
-/// Semua user yang dikenal aplikasi: buku kontak + penyewa di data booking.
 final adminUsersProvider = FutureProvider.autoDispose<List<UserContact>>((ref) async {
   final known = {for (final c in PlatformService.allContactsNow()) c.id: c};
   for (final b in await RentalHiveService.getAllBookings()) {
@@ -38,7 +32,6 @@ final adminUsersProvider = FutureProvider.autoDispose<List<UserContact>>((ref) a
   return known.values.toList()..sort((a, b) => a.nama.toLowerCase().compareTo(b.nama.toLowerCase()));
 });
 
-/// Kata yang membuat ulasan ditandai "perlu dicek".
 const _flagWords = ['bodoh', 'goblok', 'anjing', 'penipu', 'tolol', 'bangsat', 'http', 'wa.me', 'promo'];
 
 class ModerationScreen extends StatelessWidget {
@@ -58,10 +51,6 @@ class ModerationScreen extends StatelessWidget {
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// Produk
-// ---------------------------------------------------------------------------
 
 class _ProductsTab extends ConsumerStatefulWidget {
   const _ProductsTab();
@@ -238,10 +227,6 @@ class _TakenDownCard extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Ulasan
-// ---------------------------------------------------------------------------
-
 class _ReviewsTab extends ConsumerStatefulWidget {
   const _ReviewsTab();
 
@@ -347,10 +332,6 @@ class _ReviewsTabState extends ConsumerState<_ReviewsTab> {
         );
   }
 }
-
-// ---------------------------------------------------------------------------
-// Pengguna
-// ---------------------------------------------------------------------------
 
 class _UsersTab extends ConsumerStatefulWidget {
   const _UsersTab();

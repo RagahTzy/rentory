@@ -1,4 +1,3 @@
-// lib/presentation/payment/receipt_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rentory/core/theme/app_icons.dart';
@@ -61,7 +60,6 @@ class ReceiptScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -107,7 +105,6 @@ class ReceiptScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 20),
 
-          // Vendor Info
           if (vendor != null) ...[
             Card(
               child: Padding(
@@ -158,7 +155,6 @@ class ReceiptScreen extends ConsumerWidget {
             const SizedBox(height: 16),
           ],
 
-          // Payment Details
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -179,7 +175,6 @@ class ReceiptScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
 
-          // Rental/Booking Info
           if (rental != null) ...[
             Card(
               child: Padding(
@@ -202,7 +197,6 @@ class ReceiptScreen extends ConsumerWidget {
             const SizedBox(height: 16),
           ],
 
-          // Footer
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
@@ -237,7 +231,6 @@ class ReceiptScreen extends ConsumerWidget {
     );
   }
 
-  /// Data struk yang sudah dimuat (null jika masih memuat / gagal).
   Map<String, dynamic>? _data(BuildContext context, WidgetRef ref) {
     final data = ref.read(receiptDataProvider(paymentId)).value;
     if (data == null) {

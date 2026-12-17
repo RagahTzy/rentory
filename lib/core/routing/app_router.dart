@@ -1,4 +1,3 @@
-// lib/core/routing/app_router.dart
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,22 +52,18 @@ import '../constants/app_constants.dart';
 const _vendorPendingPath = '/vendor/pending';
 const _vendorRegisterPath = '/auth/vendor-register';
 
-/// Guard navigasi. Dipisah dari GoRouter supaya mudah dibaca & dites.
 String? authRedirect(AuthState authState, String location) {
-  // Splash menentukan tujuan awalnya sendiri.
   if (location == '/splash') return null;
 
   final isAuthRoute = location.startsWith('/auth');
 
   if (authState is! Authenticated) {
-    // Daftar toko butuh akun yang sudah login (toko ditautkan ke user ID).
     return (isAuthRoute && location != _vendorRegisterPath) ? null : '/auth/login';
   }
 
   final user = authState.user;
   final home = homePathFor(user);
 
-  // Pengecualian /auth/*: penyewa yang sudah login boleh mendaftarkan toko.
   if (location == _vendorRegisterPath) {
     return user.role == AppConstants.rolePenyewa ? null : home;
   }
@@ -78,8 +73,6 @@ String? authRedirect(AuthState authState, String location) {
   final isVendor = user.role == AppConstants.rolePengusaha;
   final isVendorVerified = isVendor && user.status == AppConstants.statusAktif;
 
-  // /vendor/pending hanya untuk pengusaha yang BELUM terverifikasi.
-  // Dicek terpisah dari route /vendor/* lain agar tidak terjadi loop redirect.
   if (location == _vendorPendingPath) {
     return (isVendor && !isVendorVerified) ? null : home;
   }
@@ -92,9 +85,6 @@ String? authRedirect(AuthState authState, String location) {
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
-  // GoRouter dibuat SEKALI. Perubahan login cukup memicu evaluasi ulang
-  // redirect lewat refreshListenable (bukan membuat GoRouter baru, yang
-  // dulu membuat navigasi ter-reset ke /splash setiap kali login).
   final authRefresh = ValueNotifier<AuthState>(ref.read(authStateProvider));
   ref.listen<AuthState>(authStateProvider, (_, next) => authRefresh.value = next);
   ref.onDispose(authRefresh.dispose);

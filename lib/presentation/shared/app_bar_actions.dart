@@ -1,6 +1,3 @@
-// lib/presentation/shared/app_bar_actions.dart
-//
-// Ikon Chat & Notifikasi di app bar, dengan badge jumlah belum dibaca.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

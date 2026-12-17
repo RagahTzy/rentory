@@ -1,6 +1,3 @@
-// lib/presentation/vendor/vendor_report_data.dart
-//
-// Perhitungan laporan toko (dipisah dari UI supaya bisa dites & dipakai PDF).
 import '../../core/constants/app_constants.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/payment.dart';
@@ -20,7 +17,7 @@ enum ReportPeriod {
 class ReportBucket {
   final String label;
   final DateTime start;
-  final DateTime end; // eksklusif
+  final DateTime end;
   int revenue = 0;
   int bookings = 0;
   ReportBucket(this.label, this.start, this.end);
@@ -70,8 +67,6 @@ class VendorReport {
 
   static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-  /// Pendapatan = pembayaran terverifikasi (DP, pelunasan, denda, antar),
-  /// dikurangi deposit yang dikembalikan; dihitung per tanggal verifikasi.
   static VendorReport build({
     required ReportPeriod period,
     required List<Booking> bookings,
@@ -88,7 +83,6 @@ class VendorReport {
         buckets.add(ReportBucket(_months[start.month - 1], start, DateTime(start.year, start.month + 1, 1)));
       }
     } else if (period == ReportPeriod.month) {
-      // 30 hari → 5 kelompok @6 hari.
       for (var i = 4; i >= 0; i--) {
         final end = today.add(Duration(days: 1 - i * 6));
         final start = end.subtract(const Duration(days: 6));

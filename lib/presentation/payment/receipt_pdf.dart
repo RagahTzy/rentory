@@ -1,6 +1,3 @@
-// lib/presentation/payment/receipt_pdf.dart
-//
-// Struk pembayaran dalam PDF (A5) dari data receiptDataProvider.
 import 'dart:typed_data';
 
 import 'package:pdf/pdf.dart';

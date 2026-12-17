@@ -1,4 +1,3 @@
-// lib/data/models/product.dart
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'product.freezed.dart';
@@ -17,7 +16,7 @@ abstract class Product with _$Product {
     required int hargaPerHari,
     required int hargaPerMinggu,
     required int stok,
-    required String status, // 'tersedia' | 'disewa' | 'dibooking' | 'maintenance' | 'nonaktif'
+    required String status,
     String? aturanKhusus,
     required double ratingRata,
     required int totalReview,
@@ -39,7 +38,6 @@ abstract class Category with _$Category {
   factory Category.fromJson(Map<String, dynamic> json) => _$CategoryFromJson(json);
 }
 
-// Extension untuk helper
 extension ProductExtension on Product {
   int getHarga(String satuan) {
     switch (satuan) {

@@ -1,4 +1,3 @@
-// lib/presentation/review/submit_review_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -42,7 +41,6 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (_rental == null) return;
 
-    // Check if review already exists
     final existingReviews = await RentalHiveService.getReviewsByRental(widget.rentalId);
     if (existingReviews.isNotEmpty) {
       if (mounted) {
@@ -62,7 +60,7 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen> {
       final authState = ref.read(authStateProvider);
       final userId = authState.maybeWhen(
         authenticated: (user, _) => user.id,
-        orElse: () => '', // belum login: bukan data siapa pun (dulu jatuh ke user '16')
+        orElse: () => '',
       );
 
       await RentalHiveService.createReview(
@@ -79,7 +77,7 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Terima kasih! Review Anda telah dikirim')),
       );
-      context.pop(true); // Return true to indicate review submitted
+      context.pop(true);
     } catch (e) {
       if (mounted) setState(() => _errorMessage = 'Gagal mengirim review: $e');
     } finally {
@@ -113,7 +111,6 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Rental Info Card
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -143,7 +140,6 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Rating Stars
               Text('Rating', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
               Row(
@@ -171,7 +167,6 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Comment
               Text('Komentar (Opsional)', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
               TextFormField(
@@ -187,7 +182,6 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Error Message
               if (_errorMessage != null)
                 Container(
                   width: double.infinity,
@@ -200,7 +194,6 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen> {
                 ),
               if (_errorMessage != null) const SizedBox(height: 16),
 
-              // Submit Button
               FilledButton(
                 onPressed: _isLoading ? null : _submitReview,
                 style: FilledButton.styleFrom(
@@ -242,20 +235,17 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen> {
   }
 }
 
-// Provider for checking if user can review a rental
 final canReviewRentalProvider = FutureProvider.family<bool, String>((ref, rentalId) async {
   final authState = ref.watch(authStateProvider);
   final userId = authState.maybeWhen(
     authenticated: (user, _) => user.id,
-    orElse: () => '', // belum login: bukan data siapa pun (dulu jatuh ke user '16')
+    orElse: () => '',
   );
 
-  // Check if rental belongs to user and is completed
   final rental = await RentalHiveService.getRentalById(rentalId);
   if (rental == null || rental.userId != userId) return false;
   if (rental.status != AppConstants.rentalSelesai) return false;
 
-  // Check if review already exists
   final reviews = await RentalHiveService.getReviewsByRental(rentalId);
   return reviews.isEmpty;
 });

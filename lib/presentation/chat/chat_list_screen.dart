@@ -1,7 +1,3 @@
-// lib/presentation/chat/chat_list_screen.dart
-//
-// Daftar percakapan: sebagai penyewa (dengan toko) dan, jika punya toko,
-// sebagai toko (dengan penyewa). Data dari Hive (chat_rooms).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

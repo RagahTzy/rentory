@@ -1,4 +1,3 @@
-// lib/presentation/vendor/vendor_dashboard_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -41,13 +40,11 @@ class VendorDashboardScreen extends ConsumerWidget {
           );
         }
         
-        // Data dari Hive (tempat yang sama dengan Buat Booking), bukan booking_mock.
         final bookings = ref.watch(vendorBookingsProvider(vendor.id)).value ?? const <Booking>[];
         final activeRentals = ref.watch(activeRentalsByVendorProvider(vendor.id)).value ?? const <Rental>[];
         final pendingBookings = bookings.where((b) => b.status == AppConstants.bookingMenunggu).toList();
 
         final payments = ref.watch(vendorPaymentsProvider(vendor.id)).value ?? const <Payment>[];
-        // Perlu diverifikasi = pending dan bukti sudah diupload penyewa.
         final pendingPayments = payments
             .where((p) => p.status == AppConstants.payPending && (p.proofUrl ?? '').isNotEmpty)
             .toList();
@@ -76,8 +73,6 @@ class VendorDashboardScreen extends ConsumerWidget {
           ),
           body: RefreshIndicator(
             onRefresh: () async {
-              // Jangan invalidate authStateProvider: itu me-reset sesi ke
-              // Initial sehingga guard melempar user ke halaman login.
               ref.invalidate(currentVendorProvider);
               invalidateBookingData(ref);
               await ref.read(currentVendorProvider.future);
@@ -88,11 +83,9 @@ class VendorDashboardScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Store Header Card
                   _StoreHeaderCard(vendor: vendor),
                   const SizedBox(height: 20),
                   
-                  // Quick Stats Grid
                   _QuickStatsGrid(
                     totalBookings: bookings.length,
                     pendingBookings: pendingBookings.length,
@@ -102,11 +95,9 @@ class VendorDashboardScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 20),
                   
-                  // Action Cards
                   _ActionCardsGrid(vendor: vendor),
                   const SizedBox(height: 20),
                   
-                  // Pending Bookings Section
                   if (pendingBookings.isNotEmpty) ...[
                     _SectionHeader(
                       title: 'Booking Menunggu Konfirmasi',
@@ -121,7 +112,6 @@ class VendorDashboardScreen extends ConsumerWidget {
                     const SizedBox(height: 20),
                   ],
                   
-                  // Active Rentals Section
                   if (activeRentals.isNotEmpty) ...[
                     _SectionHeader(
                       title: 'Sewa Aktif',
@@ -136,7 +126,6 @@ class VendorDashboardScreen extends ConsumerWidget {
                     const SizedBox(height: 20),
                   ],
                   
-                  // Pending Payments Section
                   if (pendingPayments.isNotEmpty) ...[
                     _SectionHeader(
                       title: 'Pembayaran Menunggu Verifikasi',
@@ -150,7 +139,6 @@ class VendorDashboardScreen extends ConsumerWidget {
                     const SizedBox(height: 20),
                   ],
                   
-                  // Recent Activity
                   if (bookings.isNotEmpty || activeRentals.isNotEmpty) ...[
                     _SectionHeader(
                       title: 'Aktivitas Terbaru',
@@ -183,15 +171,12 @@ class _StoreHeaderCard extends StatelessWidget {
     final isActive = vendor.statusVerifikasi == AppConstants.statusAktif;
     
     return Card(
-      margin: EdgeInsets.zero, // margin tema (16 kiri-kanan) bikin kartu sempit & tidak sejajar
+      margin: EdgeInsets.zero,
       elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Row(
           children: [
-            // Logo hanya dipakai jika berupa URL. Path 'assets/logos/*.png' di
-            // vendor_mock tidak ada filenya (folder assets/ sudah dihapus) →
-            // dulu lingkaran kosong + error "Unable to load asset".
             CircleAvatar(
               radius: 36,
               backgroundColor: theme.colorScheme.primaryContainer,
@@ -329,7 +314,7 @@ class _StatCard extends StatelessWidget {
     final theme = Theme.of(context);
     
     return Card(
-      margin: EdgeInsets.zero, // margin tema (16 kiri-kanan) bikin kartu sempit & tidak sejajar
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -338,8 +323,6 @@ class _StatCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Expanded: label panjang ("Menunggu Konfirmasi") turun baris,
-                // bukan mendorong ikon keluar kartu (dulu overflow ke kanan).
                 Expanded(
                   child: Text(label, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.7))),
                 ),
@@ -352,8 +335,7 @@ class _StatCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            const Spacer(), // angka rata bawah di kartu yang sebaris
-            // Nominal besar ("Rp 1.250.000") mengecil agar muat, tidak terpotong.
+            const Spacer(),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
@@ -455,8 +437,6 @@ class _ActionCardsGrid extends StatelessWidget {
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
-            // 3 kolom, kecuali kotak jadi lebih sempit dari ±96 dp × skala teks
-            // (HP kecil / huruf diperbesar) → 2 kolom agar kata tidak terpotong.
             const spacing = 12.0;
             final minCell = MediaQuery.textScalerOf(context).scale(96);
             final fit = ((constraints.maxWidth + spacing) / (minCell + spacing)).floor();
@@ -472,12 +452,6 @@ class _ActionCardsGrid extends StatelessWidget {
   }
 }
 
-/// Grid N kolom yang tinggi barisnya MENGIKUTI ISI, bukan rasio tetap.
-///
-/// Dulu memakai `GridView.count(childAspectRatio: ...)`: tinggi kotak dipaksa
-/// dari lebarnya, jadi di HP (kotak ±100 dp) judul 2 baris + keterangan
-/// tidak muat → "BOTTOM OVERFLOWED". Di sini tiap baris setinggi kartu
-/// tertingginya (IntrinsicHeight), dan kartu sebaris tetap sama tinggi.
 class _EqualHeightGrid extends StatelessWidget {
   final int columns;
   final double spacing;
@@ -535,13 +509,12 @@ class _ActionCard extends StatelessWidget {
     final theme = Theme.of(context);
     
     return Card(
-      margin: EdgeInsets.zero, // margin tema (16 kiri-kanan) bikin kartu sempit & tidak sejajar
+      margin: EdgeInsets.zero,
       color: enabled ? theme.colorScheme.surface : theme.colorScheme.surfaceContainerHighest,
       child: InkWell(
         onTap: enabled ? action.onTap : null,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          // Padding samping lebih kecil: kotak 3 kolom di HP hanya ±100 dp.
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -595,8 +568,6 @@ class _SectionHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        // Expanded + Flexible: judul panjang turun baris, tidak mendorong
-        // tombol "Lihat Semua" keluar layar (dulu overflow ke kanan di HP).
         Expanded(
           child: Row(
           children: [
@@ -837,8 +808,6 @@ class _ActiveRentalCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton.icon(
-                    // Dulu kedua aksi berupa callback kosong. Belum serah terima →
-                    // Serah Terima; sudah → Pengembalian.
                     onPressed: () => context.push(rental.handoverPhotoUrl == null
                         ? '/rental/${rental.id}/handover'
                         : '/rental/${rental.id}/return'),
@@ -972,7 +941,7 @@ class _RecentActivityList extends StatelessWidget {
     final theme = Theme.of(context);
     
     return Card(
-      margin: EdgeInsets.zero, // margin tema (16 kiri-kanan) bikin kartu sempit & tidak sejajar
+      margin: EdgeInsets.zero,
       child: Column(
         children: [
           ...bookings.take(3).map((b) => ListTile(
@@ -985,7 +954,6 @@ class _RecentActivityList extends StatelessWidget {
             subtitle: Text('${_getStatusLabel(b.status)} • ${formatDateTime(DateTime.parse(b.createdAt))}'),
             trailing: Text(formatCurrency(b.depositAmount), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
             onTap: () {
-              // Navigate to booking detail
             },
           )),
           ...rentals.take(2).map((r) => ListTile(
@@ -998,7 +966,6 @@ class _RecentActivityList extends StatelessWidget {
             subtitle: Text('Aktif • ${formatDateTime(DateTime.parse(r.startDate))}'),
             trailing: Text(formatCurrency(r.totalPaid), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: Colors.green)),
             onTap: () {
-              // Navigate to rental detail
             },
           )),
         ],

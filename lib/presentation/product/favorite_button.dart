@@ -1,6 +1,3 @@
-// lib/presentation/product/favorite_button.dart
-//
-// Favorit (wishlist) per user, tersimpan di Hive lewat PlatformService.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,7 +5,6 @@ import '../../core/auth/auth_state.dart';
 import '../../core/theme/app_icons.dart';
 import '../../data/services/platform_service.dart';
 
-/// ID produk favorit milik user yang login (urutan terbaru dulu).
 final wishlistProvider = FutureProvider.autoDispose<List<String>>((ref) async {
   final auth = ref.watch(authStateProvider);
   if (auth is! Authenticated) return const [];

@@ -1,8 +1,3 @@
-// lib/data/services/vendor_service.dart
-//
-// Service untuk mengelola data vendor (toko) di local storage (Hive).
-// Digunakan untuk registrasi pengusaha baru & pengelolaan toko existing.
-
 import 'dart:convert';
 import 'dart:math';
 
@@ -12,10 +7,6 @@ import '../models/vendor.dart';
 import 'app_notify.dart';
 
 class VendorService {
-  /// Toko milik user (Mola user ID). Satu pintu untuk semua layar.
-  ///
-  /// Urutan: Hive DULU (toko hasil daftar/edit di aplikasi), baru vendor_mock.
-  /// Jadi kalau toko mock diedit lewat Profil Toko, salinan di Hive yang dipakai.
   static Future<Vendor?> findByUserId(String userId) async {
     return await getVendorByUserId(userId) ?? mock.getVendorByUserId(userId);
   }
@@ -23,7 +14,6 @@ class VendorService {
   static const String _boxName = 'vendors';
   static const String _keyPrefix = 'vendor_';
 
-  /// Buka box Hive (dipanggil sekali di main.dart setelah Hive.initFlutter)
   static Future<Box> openBox() async {
     if (!Hive.isBoxOpen(_boxName)) {
       return await Hive.openBox(_boxName);
@@ -31,26 +21,18 @@ class VendorService {
     return Hive.box(_boxName);
   }
 
-  /// Vendor → Map yang isinya tipe dasar saja.
-  /// `vendor.toJson()` menaruh objek BankAccount apa adanya di 'rekening'
-  /// (tanpa explicit_to_json), dan Hive menolak tipe tanpa adapter.
   static Map<String, dynamic> _toBox(Vendor vendor) =>
       {...vendor.toJson(), 'rekening': vendor.rekening.toJson()};
 
-  /// Map dari Hive → Vendor. Map bersarang dari Hive bertipe
-  /// `Map<dynamic, dynamic>`, jadi dikonversi dalam (deep) dulu.
   static Vendor _fromBox(dynamic raw) =>
       Vendor.fromJson(jsonDecode(jsonEncode(raw)) as Map<String, dynamic>);
 
-  /// Simpan vendor baru atau update existing
-  /// Return vendor yang disimpan (dengan id yang sama)
   static Future<Vendor> saveVendor(Vendor vendor) async {
     final box = await openBox();
     await box.put('$_keyPrefix${vendor.id}', _toBox(vendor));
     return vendor;
   }
 
-  /// Ambil vendor by ID
   static Future<Vendor?> getVendorById(String id) async {
     final box = await openBox();
     final json = box.get('$_keyPrefix$id');
@@ -58,7 +40,6 @@ class VendorService {
     return _fromBox(json);
   }
 
-  /// Ambil vendor by userId (Mola API user ID)
   static Future<Vendor?> getVendorByUserId(String userId) async {
     final box = await openBox();
     for (final key in box.keys) {
@@ -71,7 +52,6 @@ class VendorService {
     return null;
   }
 
-  /// Ambil semua vendor aktif (statusVerifikasi == 'aktif')
   static Future<List<Vendor>> getActiveVendors() async {
     final box = await openBox();
     final result = <Vendor>[];
@@ -85,7 +65,6 @@ class VendorService {
     return result;
   }
 
-  /// Ambil vendor by kota (aktif only)
   static Future<List<Vendor>> getVendorsByKota(String kota) async {
     final box = await openBox();
     final result = <Vendor>[];
@@ -101,7 +80,6 @@ class VendorService {
     return result;
   }
 
-  /// Ambil vendor nearby (Haversine, aktif only)
   static Future<List<Vendor>> getNearbyVendors(
     double userLat,
     double userLng, {
@@ -115,9 +93,6 @@ class VendorService {
           .compareTo(_haversine(userLat, userLng, b.latitude, b.longitude)));
   }
 
-  /// Versi sinkron untuk layar (box sudah dibuka di main.dart): vendor_mock
-  /// ditimpa salinan Hive + toko baru. Satu sumber untuk semua layar, supaya
-  /// perubahan Profil Toko terlihat oleh penyewa.
   static List<Vendor> allVendorsNow() {
     final byId = {for (final v in mock.mockVendors) v.id: v};
     if (Hive.isBoxOpen(_boxName)) {
@@ -129,7 +104,6 @@ class VendorService {
           final v = _fromBox(raw);
           byId[v.id] = v;
         } catch (_) {
-          // data rusak di Hive diabaikan
         }
       }
     }
@@ -143,11 +117,8 @@ class VendorService {
     return null;
   }
 
-  /// Toko aktif saja (toko menunggu/ditolak tidak tampil ke penyewa).
   static List<Vendor> activeVendorsNow() => allVendorsNow().where((v) => v.isActive).toList();
 
-  /// Semua toko (semua status): vendor_mock ditimpa salinan Hive (id sama),
-  /// ditambah toko baru hasil "Daftar Toko". Dipakai admin.
   static Future<List<Vendor>> allVendors() async {
     final box = await openBox();
     final byId = {for (final v in mock.mockVendors) v.id: v};
@@ -158,14 +129,11 @@ class VendorService {
         final v = _fromBox(json);
         byId[v.id] = v;
       } catch (_) {
-        // data rusak di Hive diabaikan
       }
     }
     return byId.values.toList();
   }
 
-  /// Ubah status verifikasi toko (admin). Disimpan ke Hive, jadi toko mock
-  /// pun ikut berubah (salinan Hive menimpa mock).
   static Future<Vendor> setVerificationStatus(Vendor vendor, String status, {String? alasan}) async {
     final saved = await saveVendor(vendor.copyWith(
       statusVerifikasi: status,
@@ -183,21 +151,16 @@ class VendorService {
     return saved;
   }
 
-  /// Hapus vendor
   static Future<void> deleteVendor(String id) async {
     final box = await openBox();
     await box.delete('$_keyPrefix$id');
   }
 
-  /// Cek apakah userId sudah punya vendor
   static Future<bool> hasVendor(String userId) async {
     final vendor = await findByUserId(userId);
     return vendor != null;
   }
 
-  /// Generate ID vendor baru (vnd_XXX).
-  /// ID di vendor_mock juga dihitung, supaya toko baru tidak bentrok dengan
-  /// toko mock (dulu box kosong → 'vnd_001' = sama dengan Sewa Kamera Jaya).
   static Future<String> generateVendorId() async {
     final box = await openBox();
     final ids = [
@@ -214,7 +177,6 @@ class VendorService {
     return 'vnd_${(maxNum + 1).toString().padLeft(3, '0')}';
   }
 
-  /// Haversine formula untuk jarak (km)
   static double _haversine(double lat1, double lng1, double lat2, double lng2) {
     const R = 6371.0;
     final dLat = _deg2rad(lat2 - lat1);

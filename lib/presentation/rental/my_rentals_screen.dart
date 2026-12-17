@@ -1,4 +1,3 @@
-// lib/presentation/rental/my_rentals_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -147,7 +146,6 @@ class _RentalCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              // Wrap: info pengambilan turun baris di HP kecil (dulu overflow 29–104 px).
               Wrap(
                 spacing: 16,
                 runSpacing: 4,

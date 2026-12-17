@@ -1,4 +1,3 @@
-// lib/data/services/api_client.dart
 import 'dart:async';
 import 'dart:convert';
 
@@ -7,7 +6,6 @@ import 'package:http/http.dart' as http;
 import '../../core/constants/api_constants.dart';
 import 'token_storage.dart';
 
-/// Error dari API, dengan pesan yang siap ditampilkan ke pengguna.
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
@@ -20,24 +18,14 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Pembungkus `package:http` untuk Mola Store API:
-/// - Menyisipkan header `api-key` di SEMUA request
-/// - Menyisipkan `Authorization: Bearer {token}` untuk endpoint privat
-/// - Menangani response wrapper `{success, message, data}` — mengembalikan `data` langsung
-/// - Memetakan error HTTP ke `ApiException`
 class ApiClient {
   static http.Client _client = http.Client();
 
-  /// Untuk test: ganti client dengan `MockClient`.
   static set client(http.Client c) => _client = c;
 
   static Future<dynamic> get(String path, {Map<String, String>? query, bool auth = true}) =>
       _send('GET', path, query: query, auth: auth);
 
-  /// GET untuk endpoint berhalaman (list produk, kategori).
-  /// Mola mengirim `{success, message, data: [...], pagination: {...}}` —
-  /// `pagination` ada DI LUAR `data`, jadi `get()` (yang hanya mengembalikan
-  /// `data`) membuangnya. Method ini mengembalikan seluruh body.
   static Future<Map<String, dynamic>> getPage(String path, {Map<String, String>? query, bool auth = true}) async {
     final body = await _send('GET', path, query: query, auth: auth, envelope: true);
     return body is Map<String, dynamic> ? body : {'data': body};
@@ -52,7 +40,6 @@ class ApiClient {
   static Future<dynamic> delete(String path, {bool auth = true}) =>
       _send('DELETE', path, auth: auth);
 
-  /// Khusus upload file (multipart/form-data) — jangan set Content-Type JSON.
   static Future<dynamic> postMultipart(
     String path, {
     required Map<String, String> fields,
@@ -127,14 +114,9 @@ class ApiClient {
       throw const ApiException('Tidak dapat terhubung ke server, periksa koneksi internet Anda');
     }
 
-    // Mola API tidak punya refresh token endpoint.
-    // Jika 401, langsung lempar error — caller handle logout.
     return _decodeMolaResponse(response, envelope: envelope);
   }
 
-  /// Decode response Mola API: `{success: bool, message: String, data: dynamic}`.
-  /// Sukses: kembalikan `data` (atau seluruh body jika [envelope]).
-  /// Gagal: lempar `ApiException` dengan `message` dari server.
   static dynamic _decodeMolaResponse(http.Response response, {bool envelope = false}) {
     dynamic raw;
     if (response.body.isNotEmpty) {
@@ -145,14 +127,11 @@ class ApiClient {
       }
     }
 
-    // HTTP 2xx tapi response body kosong / bukan JSON valid
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (raw == null) {
-        // Beberapa endpoint (logout, delete) bisa return body kosong
         return null;
       }
 
-      // Response wrapper Mola: {success, message, data}
       if (raw is Map<String, dynamic>) {
         final success = raw['success'] == true;
         final message = raw['message'] as String?;
@@ -160,21 +139,18 @@ class ApiClient {
 
         if (success) {
           if (envelope) return raw;
-          return data; // Kembalikan data langsung (bisa null, Map, List, dll)
+          return data;
         } else {
           throw ApiException(message ?? 'Request gagal', statusCode: response.statusCode);
         }
       }
 
-      // Fallback: response tidak pakai wrapper (seharusnya tidak terjadi di Mola API)
       return raw;
     }
 
-    // HTTP error (4xx, 5xx)
     String? serverMessage;
     if (raw is Map<String, dynamic>) {
       serverMessage = raw['message'] as String?;
-      // Beberapa error mungkin tidak pakai wrapper, coba ambil 'error' atau 'errors'
       serverMessage ??= raw['error'] as String?;
       if (raw['errors'] is Map) {
         final errors = raw['errors'] as Map;

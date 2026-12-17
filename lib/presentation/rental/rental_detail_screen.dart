@@ -1,4 +1,3 @@
-// lib/presentation/rental/rental_detail_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -66,7 +65,6 @@ class _RentalDetailContent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Status Header
           Card(
             color: statusColor.withValues(alpha: 0.1),
             child: Padding(
@@ -92,11 +90,9 @@ class _RentalDetailContent extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Action Buttons based on status
           _buildActionButtons(context, rental),
           const SizedBox(height: 16),
 
-          // Vendor Info
           if (vendor != null) ...[
             Card(
               child: Padding(
@@ -147,7 +143,6 @@ class _RentalDetailContent extends StatelessWidget {
             const SizedBox(height: 16),
           ],
 
-          // Rental Details
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -171,7 +166,6 @@ class _RentalDetailContent extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Price Breakdown
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -199,7 +193,6 @@ class _RentalDetailContent extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Photos
           if (rental.handoverPhotoUrl != null || rental.returnPhotoUrl != null) ...[
             Card(
               child: Padding(
@@ -232,15 +225,12 @@ class _RentalDetailContent extends StatelessWidget {
             ),
           ],
 
-          // Chat, ulasan, laporkan masalah (sengketa)
           RentalSupportSection(rental: rental),
         ],
       ),
     );
   }
 
-  /// Buat tagihan denda (tarif denda toko × hari terlambat) lalu buka layar
-  /// upload bukti. Dulu tombol "Bayar Denda" tidak melakukan apa-apa.
   Future<void> _payLateFee(BuildContext context, Rental rental) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -374,7 +364,6 @@ class _DetailRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(child: Text(label, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600) : theme.textTheme.bodyMedium)),
           const SizedBox(width: 12),
-          // Nilai panjang (mis. periode tanggal) turun baris, tidak overflow.
           Expanded(child: Text(value, textAlign: TextAlign.end, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary) : theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500))),
         ],
       ),
@@ -397,8 +386,6 @@ class _InfoItem extends StatelessWidget {
         Icon(icon, size: 20, color: theme.colorScheme.primary),
         const SizedBox(height: 4),
         Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
-        // Nilai satu kata (jam "07:00-23:00", no. HP) dikecilkan agar muat satu
-        // baris; dulu dipotong di tengah ("23:0│0"). Yang berspasi boleh turun baris.
         if (value.contains(' '))
           Text(value, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center)
         else

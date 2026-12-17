@@ -1,7 +1,3 @@
-// lib/presentation/admin/disputes_screen.dart
-//
-// Sengketa (DESIGN.md §C.3): laporan dari penyewa/toko → admin memproses dan
-// mencatat keputusan (pihak yang menang, kompensasi). Kedua pihak dinotifikasi.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -120,7 +116,6 @@ class _DisputesScreenState extends State<DisputesScreen> {
   }
 }
 
-/// Kartu sengketa (dipakai admin & halaman Detail Sewa).
 class DisputeCard extends ConsumerWidget {
   final Dispute dispute;
   final VoidCallback? onProcess;
