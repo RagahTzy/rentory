@@ -39,14 +39,14 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
   bool _isLoading = false;
   String? _errorMessage;
 
-  static const double _defaultLat = -6.9175;
-  static const double _defaultLng = 107.6191;
+  static const String _defaultLat = '-6.9175';
+  static const String _defaultLng = '107.6191';
 
   @override
   void initState() {
     super.initState();
-    _latitudeController.text = _defaultLat.toString();
-    _longitudeController.text = _defaultLng.toString();
+    _latitudeController.text = _defaultLat;
+    _longitudeController.text = _defaultLng;
     _cityController.text = 'Bandung';
     _operationalHoursController.text = '09:00-21:00';
     _lateFeeController.text = '50000';

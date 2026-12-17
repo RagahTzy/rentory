@@ -215,6 +215,15 @@ flutter pub run build_runner build --delete-conflicting-outputs  # Success
 
 ---
 
+## 2026-12-17 (branch `ragah`) — fix Daftar Toko di web
+
+| Phase | Task | Description | Status |
+|-------|------|-------------|--------|
+| 1 | Daftar Toko (web) | Membuka "Daftar Toko Baru" di Chrome crash `TypeError: -6.9175: type 'double' is not a subtype of type 'String?'`. Penyebab: bug compiler DDC (web debug, Dart 3.13.4): `.toString()` pada `static const double` mengembalikan double, bukan String → `TextEditingController.text` berisi double → `TextFormField.restoreState` gagal. Dibuktikan lewat aplikasi web sungguhan + Chrome DevTools (`literal.toString()` = String, `constDouble.toString()` = double). Fix: `_defaultLat/_defaultLng` jadi `static const String`. Android/VM & build release tidak terdampak. Satu-satunya pemakaian pola ini di `lib/` | ✅ Done |
+| 1 | Tests | `test/vendor_register_flow_test.dart` (baru, 2 test): isi form → submit → toko tersimpan & ke `/vendor/pending`; penjaga agar koordinat tetap teks. Total 113 lolos | ✅ Done |
+
+---
+
 ## 2025-11-23 (Planned)
 
 | Phase | Task | Description | Status |
