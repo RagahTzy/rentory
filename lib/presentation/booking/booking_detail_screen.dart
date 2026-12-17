@@ -9,11 +9,7 @@ import '../../data/mock/booking_mock.dart';
 import '../../data/mock/vendor_mock.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/vendor.dart';
-
-final bookingDetailProvider = FutureProvider.family<Booking?, String>((ref, bookingId) async {
-  await Future.delayed(const Duration(milliseconds: 200));
-  return getBookingById(bookingId);
-});
+import 'booking_providers.dart';
 
 class BookingDetailScreen extends ConsumerWidget {
   final String bookingId;
@@ -183,6 +179,10 @@ class _BookingDetailContent extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 16),
+
+          // Actions
+          _BookingActions(booking: booking),
         ],
       ),
     );
@@ -263,5 +263,94 @@ class _InfoItem extends StatelessWidget {
         Text(value, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center),
       ],
     );
+  }
+}
+
+class _BookingActions extends ConsumerWidget {
+  final Booking booking;
+  const _BookingActions({required this.booking});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final canCancel = booking.canCancel;
+    final canPayDP = booking.canPayDP;
+
+    if (!canCancel && !canPayDP) return const SizedBox.shrink();
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Aksi', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 12),
+            if (canCancel)
+              OutlinedButton.icon(
+                onPressed: () => _cancelBooking(context, ref),
+                icon: const Icon(AppIcons.x, size: 18),
+                label: const Text('Batalkan Booking'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.red,
+                  side: const BorderSide(color: Colors.red),
+                  minimumSize: const Size(double.infinity, 48),
+                ),
+              ),
+            if (canPayDP) ...[
+              if (canCancel) const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => context.push('/payment/booking/${booking.id}'),
+                icon: const Icon(AppIcons.currencyCircleDollar, size: 18),
+                label: const Text('Bayar DP'),
+                style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _cancelBooking(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Batalkan Booking'),
+        content: const Text('Yakin ingin membatalkan booking ini?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Ya, Batalkan'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      final bookingIndex = mockBookings.indexWhere((b) => b.id == booking.id);
+      if (bookingIndex != -1) {
+        final updatedBooking = mockBookings[bookingIndex].copyWith(
+          status: AppConstants.bookingDibatalkan,
+          updatedAt: DateTime.now().toIso8601String(),
+        );
+        mockBookings[bookingIndex] = updatedBooking;
+      }
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Booking ${booking.id} dibatalkan')),
+      );
+      ref.invalidate(bookingDetailProvider(booking.id));
+      ref.invalidate(myBookingsProvider);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal membatalkan booking: $e')),
+        );
+      }
+    }
   }
 }

@@ -88,6 +88,10 @@ abstract final class AppIcons {
         static const IconData filter = IconData(0xe266, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
   
         // Tambahan untuk Store Profile
-        static const IconData save = IconData(0xe3ec, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-        static const IconData camera = IconData(0xe2ca, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
-      }
+            static const IconData save = IconData(0xe3ec, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+            static const IconData camera = IconData(0xe2ca, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+
+            // Tambahan untuk Review/Rating
+            static const IconData starFill = IconData(0xe468, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+            static const IconData starHalf = IconData(0xe469, fontFamily: _fontFamily, fontPackage: _fontPackage, matchTextDirection: true);
+          }

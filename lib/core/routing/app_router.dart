@@ -24,12 +24,14 @@ import '../../presentation/payment/receipt_screen.dart';
 import '../../presentation/profile/profile_screen.dart';
 import '../../presentation/profile/edit_profile_screen.dart';
 import '../../presentation/profile/switch_role_screen.dart';
+import '../../presentation/review/review_list_screen.dart';
+import '../../presentation/review/submit_review_screen.dart';
 import '../../presentation/vendor/vendor_dashboard_screen.dart';
 import '../../presentation/vendor/store_profile_screen.dart';
-import '../../presentation/vendor/vendor_products_screen.dart';
-import '../../presentation/vendor/vendor_bookings_screen.dart';
+import '../../presentation/vendor/products/vendor_products_screen.dart';
+import '../../presentation/vendor/bookings/vendor_bookings_screen.dart';
 import '../../presentation/vendor/vendor_rentals_screen.dart';
-import '../../presentation/vendor/vendor_payments_screen.dart';
+import '../../presentation/vendor/payments/vendor_payments_screen.dart';
 import '../../presentation/vendor/vendor_customers_screen.dart';
 import '../../presentation/vendor/vendor_maintenance_screen.dart';
 import '../../presentation/vendor/vendor_reports_screen.dart';
@@ -171,6 +173,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => PaymentScreen(rentalId: state.pathParameters['rentalId']!),
       ),
       GoRoute(
+        path: '/payment/booking/:bookingId',
+        builder: (context, state) => PaymentScreen(bookingId: state.pathParameters['bookingId']!),
+      ),
+      GoRoute(
         path: '/payment/:rentalId/upload-proof/:paymentId',
         builder: (context, state) => UploadProofScreen(
           rentalId: state.pathParameters['rentalId']!,
@@ -243,6 +249,24 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/vendor/reviews',
         builder: (context, state) => const VendorReviewsScreen(),
+      ),
+      GoRoute(
+        path: '/review/submit/:rentalId',
+        builder: (context, state) => SubmitReviewScreen(rentalId: state.pathParameters['rentalId']!),
+      ),
+      GoRoute(
+        path: '/review/vendor/:vendorId',
+        builder: (context, state) => ReviewListScreen(
+          vendorId: state.pathParameters['vendorId']!,
+          title: 'Review Toko',
+        ),
+      ),
+      GoRoute(
+        path: '/review/product/:productId',
+        builder: (context, state) => ReviewListScreen(
+          productId: state.pathParameters['productId']!,
+          title: 'Review Produk',
+        ),
       ),
       GoRoute(
         path: '/admin/dashboard',

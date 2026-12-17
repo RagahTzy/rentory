@@ -5,15 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/booking_mock.dart';
 import '../../data/mock/vendor_mock.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/vendor.dart';
-
-final extensionRentalProvider = FutureProvider.family<Rental?, String>((ref, rentalId) async {
-  await Future.delayed(const Duration(milliseconds: 200));
-  return getRentalById(rentalId);
-});
+import '../../data/services/booking_service.dart';
+import 'rental_providers.dart';
 
 class ExtensionScreen extends ConsumerStatefulWidget {
   final String rentalId;
@@ -30,7 +26,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final rentalAsync = ref.watch(extensionRentalProvider(widget.rentalId));
+    final rentalAsync = ref.watch(rentalDetailProvider(widget.rentalId));
 
     return Scaffold(
       appBar: AppBar(title: const Text('Perpanjangan Sewa')),
@@ -258,7 +254,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
   }
 
   Rental get rental {
-    final rentalAsync = ref.read(extensionRentalProvider(widget.rentalId));
+    final rentalAsync = ref.read(rentalDetailProvider(widget.rentalId));
     return rentalAsync.maybeWhen(
       data: (r) => r!,
       orElse: () => throw Exception('Rental not found'),
@@ -273,21 +269,18 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
     try {
       await Future.delayed(const Duration(milliseconds: 800));
 
-      final currentRental = ref.read(extensionRentalProvider(widget.rentalId)).value;
+      final currentRental = ref.read(rentalDetailProvider(widget.rentalId)).value;
       if (currentRental != null) {
-        final index = mockRentals.indexWhere((r) => r.id == currentRental!.id);
-        if (index != -1) {
-          final additionalDays = _newEndDate!.difference(DateTime.parse(currentRental.endDate)).inDays;
-          final dailyRate = currentRental.subtotal ~/ currentRental.durationDays ~/ currentRental.qty;
-          final extensionCost = additionalDays * dailyRate * currentRental.qty;
+        final additionalDays = _newEndDate!.difference(DateTime.parse(currentRental.endDate)).inDays;
+        final dailyRate = currentRental.subtotal ~/ currentRental.durationDays ~/ currentRental.qty;
+        final extensionCost = additionalDays * dailyRate * currentRental.qty;
 
-          mockRentals[index] = currentRental.copyWith(
-            endDate: _newEndDate!.toIso8601String(),
-            subtotal: currentRental.subtotal + extensionCost,
-            notes: _notes ?? currentRental.notes,
-            updatedAt: DateTime.now().toIso8601String(),
-          );
-        }
+        await BookingService.updateRentalExtension(
+          rentalId: currentRental.id,
+          newEndDate: _newEndDate!,
+          additionalCost: extensionCost,
+          notes: _notes ?? currentRental.notes,
+        );
       }
 
       if (!mounted) return;

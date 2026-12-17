@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Booking {
 
- String get id; String get userId; String get vendorId; String get productId; int get qty; String get startDate; String get endDate; String get status; String get pickupOption; String? get deliveryAddress; int get deliveryFee; int get subtotal; int get depositPercent; int get depositAmount; int get totalPaid; String? get notes; String get createdAt; String get updatedAt;
+@HiveField(0) String get id;@HiveField(1) String get userId;@HiveField(2) String get vendorId;@HiveField(3) String get productId;@HiveField(4) int get qty;@HiveField(5) String get startDate;@HiveField(6) String get endDate;@HiveField(7) String get status;@HiveField(8) String get pickupOption;@HiveField(9) String? get deliveryAddress;@HiveField(10) int get deliveryFee;@HiveField(11) int get subtotal;@HiveField(12) int get depositPercent;@HiveField(13) int get depositAmount;@HiveField(14) int get totalPaid;@HiveField(15) String? get notes;@HiveField(16) String get createdAt;@HiveField(17) String get updatedAt;
 /// Create a copy of Booking
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -54,7 +54,7 @@ abstract mixin class $BookingCopyWith<$Res>  {
   factory $BookingCopyWith(Booking value, $Res Function(Booking) _then) = _$BookingCopyWithImpl;
 @useResult
 $Res call({
- String id, String userId, String vendorId, String productId, int qty, String startDate, String endDate, String status, String pickupOption, String? deliveryAddress, int deliveryFee, int subtotal, int depositPercent, int depositAmount, int totalPaid, String? notes, String createdAt, String updatedAt
+@HiveField(0) String id,@HiveField(1) String userId,@HiveField(2) String vendorId,@HiveField(3) String productId,@HiveField(4) int qty,@HiveField(5) String startDate,@HiveField(6) String endDate,@HiveField(7) String status,@HiveField(8) String pickupOption,@HiveField(9) String? deliveryAddress,@HiveField(10) int deliveryFee,@HiveField(11) int subtotal,@HiveField(12) int depositPercent,@HiveField(13) int depositAmount,@HiveField(14) int totalPaid,@HiveField(15) String? notes,@HiveField(16) String createdAt,@HiveField(17) String updatedAt
 });
 
 
@@ -176,7 +176,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String userId,  String vendorId,  String productId,  int qty,  String startDate,  String endDate,  String status,  String pickupOption,  String? deliveryAddress,  int deliveryFee,  int subtotal,  int depositPercent,  int depositAmount,  int totalPaid,  String? notes,  String createdAt,  String updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@HiveField(0)  String id, @HiveField(1)  String userId, @HiveField(2)  String vendorId, @HiveField(3)  String productId, @HiveField(4)  int qty, @HiveField(5)  String startDate, @HiveField(6)  String endDate, @HiveField(7)  String status, @HiveField(8)  String pickupOption, @HiveField(9)  String? deliveryAddress, @HiveField(10)  int deliveryFee, @HiveField(11)  int subtotal, @HiveField(12)  int depositPercent, @HiveField(13)  int depositAmount, @HiveField(14)  int totalPaid, @HiveField(15)  String? notes, @HiveField(16)  String createdAt, @HiveField(17)  String updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Booking() when $default != null:
 return $default(_that.id,_that.userId,_that.vendorId,_that.productId,_that.qty,_that.startDate,_that.endDate,_that.status,_that.pickupOption,_that.deliveryAddress,_that.deliveryFee,_that.subtotal,_that.depositPercent,_that.depositAmount,_that.totalPaid,_that.notes,_that.createdAt,_that.updatedAt);case _:
@@ -197,7 +197,7 @@ return $default(_that.id,_that.userId,_that.vendorId,_that.productId,_that.qty,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String userId,  String vendorId,  String productId,  int qty,  String startDate,  String endDate,  String status,  String pickupOption,  String? deliveryAddress,  int deliveryFee,  int subtotal,  int depositPercent,  int depositAmount,  int totalPaid,  String? notes,  String createdAt,  String updatedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@HiveField(0)  String id, @HiveField(1)  String userId, @HiveField(2)  String vendorId, @HiveField(3)  String productId, @HiveField(4)  int qty, @HiveField(5)  String startDate, @HiveField(6)  String endDate, @HiveField(7)  String status, @HiveField(8)  String pickupOption, @HiveField(9)  String? deliveryAddress, @HiveField(10)  int deliveryFee, @HiveField(11)  int subtotal, @HiveField(12)  int depositPercent, @HiveField(13)  int depositAmount, @HiveField(14)  int totalPaid, @HiveField(15)  String? notes, @HiveField(16)  String createdAt, @HiveField(17)  String updatedAt)  $default,) {final _that = this;
 switch (_that) {
 case _Booking():
 return $default(_that.id,_that.userId,_that.vendorId,_that.productId,_that.qty,_that.startDate,_that.endDate,_that.status,_that.pickupOption,_that.deliveryAddress,_that.deliveryFee,_that.subtotal,_that.depositPercent,_that.depositAmount,_that.totalPaid,_that.notes,_that.createdAt,_that.updatedAt);case _:
@@ -217,7 +217,7 @@ return $default(_that.id,_that.userId,_that.vendorId,_that.productId,_that.qty,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String userId,  String vendorId,  String productId,  int qty,  String startDate,  String endDate,  String status,  String pickupOption,  String? deliveryAddress,  int deliveryFee,  int subtotal,  int depositPercent,  int depositAmount,  int totalPaid,  String? notes,  String createdAt,  String updatedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@HiveField(0)  String id, @HiveField(1)  String userId, @HiveField(2)  String vendorId, @HiveField(3)  String productId, @HiveField(4)  int qty, @HiveField(5)  String startDate, @HiveField(6)  String endDate, @HiveField(7)  String status, @HiveField(8)  String pickupOption, @HiveField(9)  String? deliveryAddress, @HiveField(10)  int deliveryFee, @HiveField(11)  int subtotal, @HiveField(12)  int depositPercent, @HiveField(13)  int depositAmount, @HiveField(14)  int totalPaid, @HiveField(15)  String? notes, @HiveField(16)  String createdAt, @HiveField(17)  String updatedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Booking() when $default != null:
 return $default(_that.id,_that.userId,_that.vendorId,_that.productId,_that.qty,_that.startDate,_that.endDate,_that.status,_that.pickupOption,_that.deliveryAddress,_that.deliveryFee,_that.subtotal,_that.depositPercent,_that.depositAmount,_that.totalPaid,_that.notes,_that.createdAt,_that.updatedAt);case _:
@@ -230,29 +230,29 @@ return $default(_that.id,_that.userId,_that.vendorId,_that.productId,_that.qty,_
 
 /// @nodoc
 @JsonSerializable()
-
+@HiveType(typeId: 2, adapterName: 'BookingAdapter')
 class _Booking implements Booking {
-  const _Booking({required this.id, required this.userId, required this.vendorId, required this.productId, required this.qty, required this.startDate, required this.endDate, required this.status, required this.pickupOption, this.deliveryAddress, required this.deliveryFee, required this.subtotal, required this.depositPercent, required this.depositAmount, required this.totalPaid, this.notes, required this.createdAt, required this.updatedAt});
+  const _Booking({@HiveField(0) required this.id, @HiveField(1) required this.userId, @HiveField(2) required this.vendorId, @HiveField(3) required this.productId, @HiveField(4) required this.qty, @HiveField(5) required this.startDate, @HiveField(6) required this.endDate, @HiveField(7) required this.status, @HiveField(8) required this.pickupOption, @HiveField(9) this.deliveryAddress, @HiveField(10) required this.deliveryFee, @HiveField(11) required this.subtotal, @HiveField(12) required this.depositPercent, @HiveField(13) required this.depositAmount, @HiveField(14) required this.totalPaid, @HiveField(15) this.notes, @HiveField(16) required this.createdAt, @HiveField(17) required this.updatedAt});
   factory _Booking.fromJson(Map<String, dynamic> json) => _$BookingFromJson(json);
 
-@override final  String id;
-@override final  String userId;
-@override final  String vendorId;
-@override final  String productId;
-@override final  int qty;
-@override final  String startDate;
-@override final  String endDate;
-@override final  String status;
-@override final  String pickupOption;
-@override final  String? deliveryAddress;
-@override final  int deliveryFee;
-@override final  int subtotal;
-@override final  int depositPercent;
-@override final  int depositAmount;
-@override final  int totalPaid;
-@override final  String? notes;
-@override final  String createdAt;
-@override final  String updatedAt;
+@override@HiveField(0) final  String id;
+@override@HiveField(1) final  String userId;
+@override@HiveField(2) final  String vendorId;
+@override@HiveField(3) final  String productId;
+@override@HiveField(4) final  int qty;
+@override@HiveField(5) final  String startDate;
+@override@HiveField(6) final  String endDate;
+@override@HiveField(7) final  String status;
+@override@HiveField(8) final  String pickupOption;
+@override@HiveField(9) final  String? deliveryAddress;
+@override@HiveField(10) final  int deliveryFee;
+@override@HiveField(11) final  int subtotal;
+@override@HiveField(12) final  int depositPercent;
+@override@HiveField(13) final  int depositAmount;
+@override@HiveField(14) final  int totalPaid;
+@override@HiveField(15) final  String? notes;
+@override@HiveField(16) final  String createdAt;
+@override@HiveField(17) final  String updatedAt;
 
 /// Create a copy of Booking
 /// with the given fields replaced by the non-null parameter values.
@@ -289,7 +289,7 @@ abstract mixin class _$BookingCopyWith<$Res> implements $BookingCopyWith<$Res> {
   factory _$BookingCopyWith(_Booking value, $Res Function(_Booking) _then) = __$BookingCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String userId, String vendorId, String productId, int qty, String startDate, String endDate, String status, String pickupOption, String? deliveryAddress, int deliveryFee, int subtotal, int depositPercent, int depositAmount, int totalPaid, String? notes, String createdAt, String updatedAt
+@HiveField(0) String id,@HiveField(1) String userId,@HiveField(2) String vendorId,@HiveField(3) String productId,@HiveField(4) int qty,@HiveField(5) String startDate,@HiveField(6) String endDate,@HiveField(7) String status,@HiveField(8) String pickupOption,@HiveField(9) String? deliveryAddress,@HiveField(10) int deliveryFee,@HiveField(11) int subtotal,@HiveField(12) int depositPercent,@HiveField(13) int depositAmount,@HiveField(14) int totalPaid,@HiveField(15) String? notes,@HiveField(16) String createdAt,@HiveField(17) String updatedAt
 });
 
 

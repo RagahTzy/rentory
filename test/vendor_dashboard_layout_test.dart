@@ -41,10 +41,15 @@ void main() {
         tester.view.devicePixelRatio = 3;
         addTearDown(tester.view.reset);
 
+        // Create a test vendor with a local asset logo to avoid network image loading issues
+        final testVendor = mockVendors.last.copyWith(
+          logo: 'assets/logos/test_logo.png', // Use local asset for testing
+        );
+
         await tester.pumpWidget(ProviderScope(
           overrides: [
             authStateProvider.overrideWith(_LoggedInVendor.new),
-            currentVendorProvider.overrideWith((ref) async => mockVendors.last),
+            currentVendorProvider.overrideWith((ref) async => testVendor),
           ],
           child: MaterialApp(
             theme: AppTheme.darkTheme,

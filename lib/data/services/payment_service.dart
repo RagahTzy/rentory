@@ -1,45 +1,35 @@
 // lib/data/services/payment_service.dart
 //
-// Payment service menggunakan mock data (bukan API Mola).
-// Mola API tidak punya endpoint pembayaran, jadi pakai mock lokal.
+// Payment service using Hive persistent storage (rental_hive_service.dart).
+// Mola API tidak punya endpoint pembayaran, jadi pakai local storage Hive.
 
-import '../../data/mock/booking_mock.dart';
-import '../../data/mock/vendor_mock.dart';
+import 'rental_hive_service.dart';
 import '../../data/models/payment.dart';
 
 class PaymentService {
   // Get payments for a rental
   static Future<List<Payment>> getPaymentsByRental(String rentalId) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    return getPaymentsByRental(rentalId);
+    return RentalHiveService.getPaymentsByRental(rentalId);
   }
 
   // Get payments for a booking
   static Future<List<Payment>> getPaymentsByBooking(String bookingId) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    return getPaymentsByBooking(bookingId);
+    return RentalHiveService.getPaymentsByBooking(bookingId);
   }
 
   // Get payments by user
   static Future<List<Payment>> getPaymentsByUser(String userId) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    return getPaymentsByUser(userId);
+    return RentalHiveService.getPaymentsByUser(userId);
   }
 
   // Get payments by vendor
   static Future<List<Payment>> getPaymentsByVendor(String vendorId) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    return getPaymentsByVendor(vendorId);
+    return RentalHiveService.getPaymentsByVendor(vendorId);
   }
 
   // Get single payment
   static Future<Payment?> getPaymentById(String id) async {
-    await Future.delayed(const Duration(milliseconds: 100));
-    try {
-      return mockPayments.firstWhere((p) => p.id == id);
-    } catch (_) {
-      return null;
-    }
+    return RentalHiveService.getPaymentById(id);
   }
 
   // Upload bukti pembayaran (mock - simpan URL)
@@ -47,22 +37,10 @@ class PaymentService {
     required String paymentId,
     required String proofUrl,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    
-    final payment = await getPaymentById(paymentId);
-    if (payment == null) throw Exception('Payment tidak ditemukan');
-    
-    final updated = payment.copyWith(
+    return RentalHiveService.uploadProof(
+      paymentId: paymentId,
       proofUrl: proofUrl,
-      status: 'pending', // Menunggu verifikasi admin
     );
-    
-    final index = mockPayments.indexWhere((p) => p.id == paymentId);
-    if (index != -1) {
-      mockPayments[index] = updated;
-    }
-    
-    return updated;
   }
 
   // Verifikasi pembayaran (Admin only)
@@ -71,38 +49,11 @@ class PaymentService {
     required bool approved,
     String? adminNotes,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    
-    final payment = await getPaymentById(paymentId);
-    if (payment == null) throw Exception('Payment tidak ditemukan');
-    
-    final updated = payment.copyWith(
-      status: approved ? 'verified' : 'rejected',
-      verifiedAt: DateTime.now().toIso8601String(),
-      verifiedBy: 'admin', // TODO: dari auth
-      notes: adminNotes ?? payment.notes,
+    return RentalHiveService.verifyPayment(
+      paymentId: paymentId,
+      approved: approved,
+      adminNotes: adminNotes,
     );
-    
-    final index = mockPayments.indexWhere((p) => p.id == paymentId);
-    if (index != -1) {
-      mockPayments[index] = updated;
-    }
-    
-    // Jika DP verified dan rental aktif, update rental totalPaid
-    if (approved && payment.type == 'dp') {
-      final rental = await getRentalById(payment.rentalId ?? '');
-      if (rental != null) {
-        final rentalIndex = mockRentals.indexWhere((r) => r.id == rental.id);
-        if (rentalIndex != -1) {
-          mockRentals[rentalIndex] = rental.copyWith(
-            totalPaid: rental.totalPaid + payment.amount,
-            updatedAt: DateTime.now().toIso8601String(),
-          );
-        }
-      }
-    }
-    
-    return updated;
   }
 
   // Create payment record (manual/admin)
@@ -115,50 +66,24 @@ class PaymentService {
     required int amount,
     String? notes,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    
-    final payment = Payment(
-      id: 'pay_${DateTime.now().millisecondsSinceEpoch}',
+    return RentalHiveService.createPayment(
       rentalId: rentalId,
       bookingId: bookingId,
       userId: userId,
       vendorId: vendorId,
       type: type,
       amount: amount,
-      status: 'pending',
-      proofUrl: null,
-      verifiedAt: null,
-      verifiedBy: null,
-      notes: notes ?? '',
-      createdAt: DateTime.now().toIso8601String(),
+      notes: notes,
     );
-    
-    mockPayments.add(payment);
-    return payment;
   }
 
   // Get pending payments for admin/vendor
   static Future<List<Payment>> getPendingPayments({String? vendorId}) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    var payments = mockPayments.where((p) => p.status == 'pending').toList();
-    if (vendorId != null) {
-      payments = payments.where((p) => p.vendorId == vendorId).toList();
-    }
-    return payments;
+    return RentalHiveService.getPendingPayments(vendorId: vendorId);
   }
 
   // Generate struk (return data untuk PDF)
   static Map<String, dynamic> generateReceiptData(Payment payment) {
-    final rental = payment.rentalId != null ? getRentalById(payment.rentalId!) : null;
-    final booking = payment.bookingId != null ? getBookingById(payment.bookingId!) : null;
-    final vendor = payment.vendorId != null ? getVendorById(payment.vendorId!) : null;
-    
-    return {
-      'payment': payment.toJson(),
-      'rental': rental?.toJson(),
-      'booking': booking?.toJson(),
-      'vendor': vendor?.toJson(),
-      'generatedAt': DateTime.now().toIso8601String(),
-    };
+    return RentalHiveService.generateReceiptData(payment);
   }
 }

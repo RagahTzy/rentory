@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Payment {
 
- String get id; String? get rentalId; String? get bookingId; String get userId; String get vendorId; String get type; int get amount; String get status; String? get proofUrl; String? get verifiedAt; String? get verifiedBy; String? get notes; String get createdAt;
+@HiveField(0) String get id;@HiveField(1) String? get rentalId;@HiveField(2) String? get bookingId;@HiveField(3) String get userId;@HiveField(4) String get vendorId;@HiveField(5) String get type;@HiveField(6) int get amount;@HiveField(7) String get status;@HiveField(8) String? get proofUrl;@HiveField(9) String? get verifiedAt;@HiveField(10) String? get verifiedBy;@HiveField(11) String? get notes;@HiveField(12) String get createdAt;
 /// Create a copy of Payment
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -54,7 +54,7 @@ abstract mixin class $PaymentCopyWith<$Res>  {
   factory $PaymentCopyWith(Payment value, $Res Function(Payment) _then) = _$PaymentCopyWithImpl;
 @useResult
 $Res call({
- String id, String? rentalId, String? bookingId, String userId, String vendorId, String type, int amount, String status, String? proofUrl, String? verifiedAt, String? verifiedBy, String? notes, String createdAt
+@HiveField(0) String id,@HiveField(1) String? rentalId,@HiveField(2) String? bookingId,@HiveField(3) String userId,@HiveField(4) String vendorId,@HiveField(5) String type,@HiveField(6) int amount,@HiveField(7) String status,@HiveField(8) String? proofUrl,@HiveField(9) String? verifiedAt,@HiveField(10) String? verifiedBy,@HiveField(11) String? notes,@HiveField(12) String createdAt
 });
 
 
@@ -171,7 +171,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? rentalId,  String? bookingId,  String userId,  String vendorId,  String type,  int amount,  String status,  String? proofUrl,  String? verifiedAt,  String? verifiedBy,  String? notes,  String createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@HiveField(0)  String id, @HiveField(1)  String? rentalId, @HiveField(2)  String? bookingId, @HiveField(3)  String userId, @HiveField(4)  String vendorId, @HiveField(5)  String type, @HiveField(6)  int amount, @HiveField(7)  String status, @HiveField(8)  String? proofUrl, @HiveField(9)  String? verifiedAt, @HiveField(10)  String? verifiedBy, @HiveField(11)  String? notes, @HiveField(12)  String createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Payment() when $default != null:
 return $default(_that.id,_that.rentalId,_that.bookingId,_that.userId,_that.vendorId,_that.type,_that.amount,_that.status,_that.proofUrl,_that.verifiedAt,_that.verifiedBy,_that.notes,_that.createdAt);case _:
@@ -192,7 +192,7 @@ return $default(_that.id,_that.rentalId,_that.bookingId,_that.userId,_that.vendo
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? rentalId,  String? bookingId,  String userId,  String vendorId,  String type,  int amount,  String status,  String? proofUrl,  String? verifiedAt,  String? verifiedBy,  String? notes,  String createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@HiveField(0)  String id, @HiveField(1)  String? rentalId, @HiveField(2)  String? bookingId, @HiveField(3)  String userId, @HiveField(4)  String vendorId, @HiveField(5)  String type, @HiveField(6)  int amount, @HiveField(7)  String status, @HiveField(8)  String? proofUrl, @HiveField(9)  String? verifiedAt, @HiveField(10)  String? verifiedBy, @HiveField(11)  String? notes, @HiveField(12)  String createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _Payment():
 return $default(_that.id,_that.rentalId,_that.bookingId,_that.userId,_that.vendorId,_that.type,_that.amount,_that.status,_that.proofUrl,_that.verifiedAt,_that.verifiedBy,_that.notes,_that.createdAt);case _:
@@ -212,7 +212,7 @@ return $default(_that.id,_that.rentalId,_that.bookingId,_that.userId,_that.vendo
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? rentalId,  String? bookingId,  String userId,  String vendorId,  String type,  int amount,  String status,  String? proofUrl,  String? verifiedAt,  String? verifiedBy,  String? notes,  String createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@HiveField(0)  String id, @HiveField(1)  String? rentalId, @HiveField(2)  String? bookingId, @HiveField(3)  String userId, @HiveField(4)  String vendorId, @HiveField(5)  String type, @HiveField(6)  int amount, @HiveField(7)  String status, @HiveField(8)  String? proofUrl, @HiveField(9)  String? verifiedAt, @HiveField(10)  String? verifiedBy, @HiveField(11)  String? notes, @HiveField(12)  String createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Payment() when $default != null:
 return $default(_that.id,_that.rentalId,_that.bookingId,_that.userId,_that.vendorId,_that.type,_that.amount,_that.status,_that.proofUrl,_that.verifiedAt,_that.verifiedBy,_that.notes,_that.createdAt);case _:
@@ -225,24 +225,24 @@ return $default(_that.id,_that.rentalId,_that.bookingId,_that.userId,_that.vendo
 
 /// @nodoc
 @JsonSerializable()
-
+@HiveType(typeId: 4, adapterName: 'PaymentAdapter')
 class _Payment implements Payment {
-  const _Payment({required this.id, this.rentalId, this.bookingId, required this.userId, required this.vendorId, required this.type, required this.amount, required this.status, this.proofUrl, this.verifiedAt, this.verifiedBy, this.notes, required this.createdAt});
+  const _Payment({@HiveField(0) required this.id, @HiveField(1) this.rentalId, @HiveField(2) this.bookingId, @HiveField(3) required this.userId, @HiveField(4) required this.vendorId, @HiveField(5) required this.type, @HiveField(6) required this.amount, @HiveField(7) required this.status, @HiveField(8) this.proofUrl, @HiveField(9) this.verifiedAt, @HiveField(10) this.verifiedBy, @HiveField(11) this.notes, @HiveField(12) required this.createdAt});
   factory _Payment.fromJson(Map<String, dynamic> json) => _$PaymentFromJson(json);
 
-@override final  String id;
-@override final  String? rentalId;
-@override final  String? bookingId;
-@override final  String userId;
-@override final  String vendorId;
-@override final  String type;
-@override final  int amount;
-@override final  String status;
-@override final  String? proofUrl;
-@override final  String? verifiedAt;
-@override final  String? verifiedBy;
-@override final  String? notes;
-@override final  String createdAt;
+@override@HiveField(0) final  String id;
+@override@HiveField(1) final  String? rentalId;
+@override@HiveField(2) final  String? bookingId;
+@override@HiveField(3) final  String userId;
+@override@HiveField(4) final  String vendorId;
+@override@HiveField(5) final  String type;
+@override@HiveField(6) final  int amount;
+@override@HiveField(7) final  String status;
+@override@HiveField(8) final  String? proofUrl;
+@override@HiveField(9) final  String? verifiedAt;
+@override@HiveField(10) final  String? verifiedBy;
+@override@HiveField(11) final  String? notes;
+@override@HiveField(12) final  String createdAt;
 
 /// Create a copy of Payment
 /// with the given fields replaced by the non-null parameter values.
@@ -279,7 +279,7 @@ abstract mixin class _$PaymentCopyWith<$Res> implements $PaymentCopyWith<$Res> {
   factory _$PaymentCopyWith(_Payment value, $Res Function(_Payment) _then) = __$PaymentCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String? rentalId, String? bookingId, String userId, String vendorId, String type, int amount, String status, String? proofUrl, String? verifiedAt, String? verifiedBy, String? notes, String createdAt
+@HiveField(0) String id,@HiveField(1) String? rentalId,@HiveField(2) String? bookingId,@HiveField(3) String userId,@HiveField(4) String vendorId,@HiveField(5) String type,@HiveField(6) int amount,@HiveField(7) String status,@HiveField(8) String? proofUrl,@HiveField(9) String? verifiedAt,@HiveField(10) String? verifiedBy,@HiveField(11) String? notes,@HiveField(12) String createdAt
 });
 
 

@@ -8,6 +8,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/format_utils.dart';
 import '../../../data/mock/booking_mock.dart';
 import '../../../data/mock/vendor_mock.dart';
+import '../../../data/models/payment.dart';
 import '../../../data/providers/payment_providers.dart';
 import '../../../data/services/payment_service.dart';
 
@@ -17,20 +18,14 @@ class VendorPaymentsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authStateProvider);
-    
-    return authState.when(
-      data: (state) {
-        if (state is! Authenticated) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
-        }
-        
-        final vendor = getVendorByUserId(state.user.id);
+
+    return authState.maybeWhen(
+      authenticated: (user, profile) {
+        final vendor = getVendorByUserId(user.id);
         if (vendor == null) {
           return const Scaffold(body: Center(child: Text('Toko tidak ditemukan')));
         }
-        
-        final pendingPaymentsAsync = ref.watch(pendingPaymentsProvider(vendor.id));
-        
+
         return Scaffold(
           appBar: AppBar(
             title: const Text('Verifikasi Pembayaran'),
@@ -46,8 +41,8 @@ class VendorPaymentsScreen extends ConsumerWidget {
             length: 3,
             child: Column(
               children: [
-                TabBar(
-                  tabs: const [
+                const TabBar(
+                  tabs: [
                     Tab(text: 'Menunggu Verifikasi'),
                     Tab(text: 'Terverifikasi'),
                     Tab(text: 'Ditolak'),
@@ -67,11 +62,10 @@ class VendorPaymentsScreen extends ConsumerWidget {
           ),
         );
       },
-      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
+      orElse: () => const Center(child: CircularProgressIndicator()),
     );
   }
-  
+
   void _showFilterDialog(BuildContext context) {
     // TODO: Implement filter dialog
   }
@@ -79,28 +73,28 @@ class VendorPaymentsScreen extends ConsumerWidget {
 
 class _PendingPaymentsTab extends ConsumerWidget {
   final String vendorId;
-  
+
   const _PendingPaymentsTab({required this.vendorId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final paymentsAsync = ref.watch(pendingPaymentsProvider(vendorId));
-    
+    final paymentsAsync = ref.watch(vendorPendingPaymentsProvider(vendorId));
+
     return paymentsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Error: $e')),
       data: (payments) {
         if (payments.isEmpty) {
           return _EmptyState(
-            icon: AppIcons.checkCircle,
+            icon: AppIcons.clock,
             title: 'Tidak ada pembayaran menunggu',
             subtitle: 'Pembayaran baru akan muncul di sini',
           );
         }
-        
+
         return RefreshIndicator(
           onRefresh: () async {
-            ref.invalidate(pendingPaymentsProvider(vendorId));
+            ref.invalidate(vendorPendingPaymentsProvider(vendorId));
           },
           child: ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -118,19 +112,19 @@ class _PendingPaymentsTab extends ConsumerWidget {
 
 class _VerifiedPaymentsTab extends ConsumerWidget {
   final String vendorId;
-  
+
   const _VerifiedPaymentsTab({required this.vendorId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final paymentsAsync = ref.watch(paymentsByVendorProvider(vendorId));
-    
+    final paymentsAsync = ref.watch(vendorPaymentsProvider(vendorId));
+
     return paymentsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Error: $e')),
       data: (payments) {
         final verified = payments.where((p) => p.status == AppConstants.payVerified).toList();
-        
+
         if (verified.isEmpty) {
           return _EmptyState(
             icon: AppIcons.checkCircle,
@@ -138,10 +132,10 @@ class _VerifiedPaymentsTab extends ConsumerWidget {
             subtitle: 'Pembayaran yang diverifikasi akan muncul di sini',
           );
         }
-        
+
         return RefreshIndicator(
           onRefresh: () async {
-            ref.invalidate(paymentsByVendorProvider(vendorId));
+            ref.invalidate(vendorPaymentsProvider(vendorId));
           },
           child: ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -159,19 +153,19 @@ class _VerifiedPaymentsTab extends ConsumerWidget {
 
 class _RejectedPaymentsTab extends ConsumerWidget {
   final String vendorId;
-  
+
   const _RejectedPaymentsTab({required this.vendorId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final paymentsAsync = ref.watch(paymentsByVendorProvider(vendorId));
-    
+    final paymentsAsync = ref.watch(vendorPaymentsProvider(vendorId));
+
     return paymentsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Error: $e')),
       data: (payments) {
         final rejected = payments.where((p) => p.status == AppConstants.payRejected).toList();
-        
+
         if (rejected.isEmpty) {
           return _EmptyState(
             icon: AppIcons.x,
@@ -179,7 +173,7 @@ class _RejectedPaymentsTab extends ConsumerWidget {
             subtitle: 'Pembayaran yang ditolak akan muncul di sini',
           );
         }
-        
+
         return ListView.builder(
           padding: const EdgeInsets.all(16),
           itemCount: rejected.length,
@@ -196,18 +190,18 @@ class _RejectedPaymentsTab extends ConsumerWidget {
 class _PaymentCard extends ConsumerWidget {
   final Payment payment;
   final bool canVerify;
-  
+
   const _PaymentCard({required this.payment, required this.canVerify, super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final isDP = payment.type == AppConstants.paymentDP;
-    
+
     Color statusColor;
     String statusLabel;
     IconData statusIcon;
-    
+
     switch (payment.status) {
       case AppConstants.payPending:
         statusColor = Colors.orange;
@@ -229,7 +223,7 @@ class _PaymentCard extends ConsumerWidget {
         statusLabel = payment.status;
         statusIcon = AppIcons.info;
     }
-    
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -274,7 +268,7 @@ class _PaymentCard extends ConsumerWidget {
             Text('ID: ${payment.id}', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
             const SizedBox(height: 8),
             Text('Tanggal: ${formatDateTime(DateTime.parse(payment.createdAt))}', style: theme.textTheme.bodySmall),
-            if (payment.notes.isNotEmpty) ...[
+            if (payment.notes != null && payment.notes!.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text('Catatan: ${payment.notes}', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.7))),
             ],
@@ -338,7 +332,7 @@ class _PaymentCard extends ConsumerWidget {
                 ],
               ),
             ],
-            if (payment.status == AppConstants.payRejected && payment.notes.isNotEmpty) ...[
+            if (payment.status == AppConstants.payRejected && payment.notes != null && payment.notes!.isNotEmpty) ...[
               const SizedBox(height: 12),
               Container(
                 width: double.infinity,
@@ -362,7 +356,7 @@ class _PaymentCard extends ConsumerWidget {
       ),
     );
   }
-  
+
   Future<void> _verifyPayment(BuildContext context, WidgetRef ref) async {
     try {
       await PaymentService.verifyPayment(paymentId: payment.id, approved: true);
@@ -370,8 +364,8 @@ class _PaymentCard extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Pembayaran ${payment.id} diverifikasi')),
         );
-        ref.invalidate(pendingPaymentsProvider(payment.vendorId));
-        ref.invalidate(paymentsByVendorProvider(payment.vendorId));
+        ref.invalidate(vendorPendingPaymentsProvider(payment.vendorId));
+        ref.invalidate(vendorPaymentsProvider(payment.vendorId));
       }
     } catch (e) {
       if (context.mounted) {
@@ -379,19 +373,19 @@ class _PaymentCard extends ConsumerWidget {
       }
     }
   }
-  
+
   Future<void> _rejectPayment(BuildContext context, WidgetRef ref) async {
     final reason = await _showRejectDialog(context);
     if (reason == null || reason.trim().isEmpty) return;
-    
+
     try {
       await PaymentService.verifyPayment(paymentId: payment.id, approved: false, adminNotes: reason);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Pembayaran ${payment.id} ditolak')),
         );
-        ref.invalidate(pendingPaymentsProvider(payment.vendorId));
-        ref.invalidate(paymentsByVendorProvider(payment.vendorId));
+        ref.invalidate(vendorPendingPaymentsProvider(payment.vendorId));
+        ref.invalidate(vendorPaymentsProvider(payment.vendorId));
       }
     } catch (e) {
       if (context.mounted) {
@@ -399,7 +393,7 @@ class _PaymentCard extends ConsumerWidget {
       }
     }
   }
-  
+
   Future<String?> _showRejectDialog(BuildContext context) async {
     final controller = TextEditingController();
     return showDialog<String>(
@@ -432,7 +426,7 @@ class _EmptyState extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
-  
+
   const _EmptyState({required this.icon, required this.title, required this.subtitle});
 
   @override

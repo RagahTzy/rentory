@@ -20,7 +20,7 @@ final List<Vendor> mockVendors = [
     userId: '72', // GANTI dengan ID user Mola API (int sebagai string, mis. '14')
     namaToko: 'Sewa Kamera Jaya',
     deskripsi: 'Penyewaan kamera & lens profesional. Melayani prewedding, event, corporate video, live streaming. Berpengalaman 5+ tahun.',
-    logo: 'assets/logos/kamera_jaya.png',
+    logo: 'https://ui-avatars.com/api/?name=Sewa+Kamera+Jaya&background=1a73e8&color=fff&size=200',
     alamat: 'Jl. Cihampelas No. 123',
     kota: 'Bandung',
     latitude: -6.9147,
@@ -48,7 +48,7 @@ final List<Vendor> mockVendors = [
     userId: '73', // GANTI dengan ID user Mola API (int sebagai string, mis. '15')
     namaToko: 'Tenda & Outdoor Bandung',
     deskripsi: 'Spesialis sewa peralatan camping & gunung. Tenda, sleeping bag, carrier, kompor, mattress. Ready untuk gunung 3000mdpl+.',
-    logo: 'assets/logos/tenda_outdoor.png',
+    logo: 'https://ui-avatars.com/api/?name=Tenda+Outdoor+Bandung&background=059669&color=fff&size=200',
     alamat: 'Jl. Setiabudi No. 45',
     kota: 'Bandung',
     latitude: -6.8956,
@@ -76,7 +76,7 @@ final List<Vendor> mockVendors = [
     userId: '75', // GANTI dengan ID user Mola API (int sebagai string, mis. '16')
     namaToko: 'TechRent Bandung',
     deskripsi: 'Sewa elektronik premium: MacBook, drone, proyektor, speaker, VR. Cocok event, presentasi, production. Termasuk setup teknisi.',
-    logo: 'assets/logos/techrent.png',
+    logo: 'https://ui-avatars.com/api/?name=TechRent+Bandung&background=7c3aed&color=fff&size=200',
     alamat: 'Jl. Sukajadi No. 88',
     kota: 'Bandung',
     latitude: -6.9023,
@@ -104,7 +104,7 @@ final List<Vendor> mockVendors = [
     userId: '76', // GANTI dengan ID user Mola API (int sebagai string, mis. '17')
     namaToko: 'Roda Bebas Rental',
     deskripsi: 'Sewa kendaraan: motor matic, mobil MPV, sepeda gunung. STNK lengkap, asuransi, helmet disediakan. Bisa antar jemput.',
-    logo: 'assets/logos/roda_bebas.png',
+    logo: 'https://ui-avatars.com/api/?name=Roda+Bebas+Rental&background=ea580c&color=fff&size=200',
     alamat: 'Jl. Buah Batu No. 210',
     kota: 'Bandung',
     latitude: -6.9321,

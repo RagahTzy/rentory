@@ -8,15 +8,11 @@ import 'package:image_picker/image_picker.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/booking_mock.dart';
 import '../../data/mock/vendor_mock.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/vendor.dart';
-
-final returnRentalProvider = FutureProvider.family<Rental?, String>((ref, rentalId) async {
-  await Future.delayed(const Duration(milliseconds: 200));
-  return getRentalById(rentalId);
-});
+import '../../data/services/booking_service.dart';
+import 'rental_providers.dart';
 
 class ReturnScreen extends ConsumerStatefulWidget {
   final String rentalId;
@@ -35,7 +31,7 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final rentalAsync = ref.watch(returnRentalProvider(widget.rentalId));
+    final rentalAsync = ref.watch(rentalDetailProvider(widget.rentalId));
 
     return Scaffold(
       appBar: AppBar(title: const Text('Pengembalian Barang')),
@@ -280,7 +276,7 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
   Future<void> _submitReturn() async {
     if (_returnPhoto == null) return;
 
-    final currentRental = ref.read(returnRentalProvider(widget.rentalId)).value;
+    final currentRental = ref.read(rentalDetailProvider(widget.rentalId)).value;
     if (currentRental == null) return;
 
     setState(() => _isLoading = true);
@@ -289,23 +285,20 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
       await Future.delayed(const Duration(milliseconds: 1000));
 
       final photoUrl = 'https://example.com/return_${currentRental.id}_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      final index = mockRentals.indexWhere((r) => r.id == currentRental.id);
-      if (index != -1) {
-        final isOverdue = currentRental.isOverdue;
-        final lateFee = isOverdue ? currentRental.daysOverdue * 50000 : 0;
-        int damageFee = 0;
-        if (_condition == 'rusak_ringan') damageFee = currentRental.totalAmount ~/ 10;
-        if (_condition == 'rusak_berat') damageFee = currentRental.totalAmount ~/ 3;
+      final isOverdue = currentRental.isOverdue;
+      final lateFee = isOverdue ? currentRental.daysOverdue * 50000 : 0;
+      int damageFee = 0;
+      if (_condition == 'rusak_ringan') damageFee = currentRental.totalAmount ~/ 10;
+      if (_condition == 'rusak_berat') damageFee = currentRental.totalAmount ~/ 3;
 
-        mockRentals[index] = currentRental.copyWith(
-          actualEndDate: DateTime.now().toIso8601String(),
-          returnPhotoUrl: photoUrl,
-          lateFee: lateFee,
-          damageFee: damageFee,
-          notes: _notes ?? currentRental.notes,
-          updatedAt: DateTime.now().toIso8601String(),
-        );
-      }
+      await BookingService.updateRentalReturn(
+        rentalId: currentRental.id,
+        actualEndDate: DateTime.now(),
+        returnPhotoUrl: photoUrl,
+        lateFee: lateFee,
+        damageFee: damageFee,
+        notes: _notes ?? currentRental.notes,
+      );
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

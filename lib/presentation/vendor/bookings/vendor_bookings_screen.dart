@@ -294,14 +294,113 @@ class _BookingCard extends StatelessWidget {
   }
   
   void _confirmBooking(BuildContext context) {
+    final bookingIndex = mockBookings.indexWhere((b) => b.id == booking.id);
+    if (bookingIndex != -1) {
+      final updatedBooking = mockBookings[bookingIndex].copyWith(
+        status: AppConstants.bookingDikonfirmasi,
+        updatedAt: DateTime.now().toIso8601String(),
+      );
+      mockBookings[bookingIndex] = updatedBooking;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Booking ${booking.id} dikonfirmasi')),
     );
   }
-  
+
   void _rejectBooking(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Booking ${booking.id} ditolak')),
+    showDialog(
+      context: context,
+      builder: (context) => _RejectDialog(bookingId: booking.id),
     );
+  }
+}
+
+class _RejectDialog extends ConsumerStatefulWidget {
+  final String bookingId;
+  const _RejectDialog({required this.bookingId});
+
+  @override
+  ConsumerState<_RejectDialog> createState() => _RejectDialogState();
+}
+
+class _RejectDialogState extends ConsumerState<_RejectDialog> {
+  final _reasonController = TextEditingController();
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _reasonController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: const Text('Tolak Booking'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Masukkan alasan penolakan:'),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _reasonController,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              hintText: 'Alasan...',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isLoading ? null : () => Navigator.pop(context),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: _isLoading ? null : _submitRejection,
+          style: FilledButton.styleFrom(backgroundColor: Colors.red),
+          child: _isLoading
+              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : const Text('Tolak'),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _submitRejection() async {
+    if (_reasonController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Alasan wajib diisi')),
+      );
+      return;
+    }
+    setState(() => _isLoading = true);
+    try {
+      await Future.delayed(const Duration(milliseconds: 500));
+      final bookingIndex = mockBookings.indexWhere((b) => b.id == widget.bookingId);
+      if (bookingIndex != -1) {
+        final updatedBooking = mockBookings[bookingIndex].copyWith(
+          status: AppConstants.bookingDitolak,
+          notes: _reasonController.text.trim(),
+          updatedAt: DateTime.now().toIso8601String(),
+        );
+        mockBookings[bookingIndex] = updatedBooking;
+      }
+      if (!mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Booking ${widget.bookingId} ditolak')),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal menolak booking: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 }

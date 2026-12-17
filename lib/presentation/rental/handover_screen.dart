@@ -8,15 +8,11 @@ import 'package:image_picker/image_picker.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/booking_mock.dart';
 import '../../data/mock/vendor_mock.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/vendor.dart';
-
-final handoverRentalProvider = FutureProvider.family<Rental?, String>((ref, rentalId) async {
-  await Future.delayed(const Duration(milliseconds: 200));
-  return getRentalById(rentalId);
-});
+import '../../data/services/booking_service.dart';
+import 'rental_providers.dart';
 
 class HandoverScreen extends ConsumerStatefulWidget {
   final String rentalId;
@@ -34,7 +30,7 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final rentalAsync = ref.watch(handoverRentalProvider(widget.rentalId));
+    final rentalAsync = ref.watch(rentalDetailProvider(widget.rentalId));
 
     return Scaffold(
       appBar: AppBar(title: const Text('Serah Terima Barang')),
@@ -216,21 +212,18 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
       // Simulate upload
       await Future.delayed(const Duration(milliseconds: 1000));
 
-      // Update rental with handover info
-      final rental = ref.read(handoverRentalProvider(widget.rentalId)).value;
+      // Update rental with handover info via BookingService
+      final rental = ref.read(rentalDetailProvider(widget.rentalId)).value;
       if (rental != null) {
         // In real app, upload photo to storage and get URL
         final photoUrl = 'https://example.com/handover_${rental.id}_${DateTime.now().millisecondsSinceEpoch}.jpg';
         
-        final index = mockRentals.indexWhere((r) => r.id == rental.id);
-        if (index != -1) {
-          mockRentals[index] = rental.copyWith(
-            actualStartDate: DateTime.now().toIso8601String(),
-            handoverPhotoUrl: photoUrl,
-            notes: _notes ?? rental.notes,
-            updatedAt: DateTime.now().toIso8601String(),
-          );
-        }
+        await BookingService.updateRentalHandover(
+          rentalId: rental.id,
+          actualStartDate: DateTime.now(),
+          handoverPhotoUrl: photoUrl,
+          notes: _notes ?? rental.notes,
+        );
       }
 
       if (!mounted) return;
