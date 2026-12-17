@@ -9,7 +9,6 @@
 //   GET    /products/search       → cari
 //   GET    /products/category/{id} → filter kategori
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +19,7 @@ import '../../core/utils/validation_utils.dart';
 import '../../data/models/api_models.dart';
 import '../../data/services/api_client.dart';
 import '../../data/services/product_service.dart';
+import '../shared/product_image.dart';
 
 class ApiProductsScreen extends ConsumerStatefulWidget {
   const ApiProductsScreen({super.key});
@@ -313,11 +313,7 @@ class _ProductTile extends StatelessWidget {
             height: 52,
             child: thumb == null
                 ? ColoredBox(color: theme.colorScheme.surfaceContainerHighest, child: const Icon(AppIcons.image))
-                : CachedNetworkImage(
-                    imageUrl: thumb,
-                    fit: BoxFit.cover,
-                    errorWidget: (_, _, _) => const Icon(AppIcons.image),
-                  ),
+                : ProductImage(url: thumb, iconSize: 24),
           ),
         ),
         title: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis),

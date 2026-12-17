@@ -1,5 +1,6 @@
 // lib/presentation/shared/product_image.dart
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 
@@ -24,15 +25,29 @@ class ProductImage extends StatelessWidget {
     );
     final src = url;
     if (src == null || src.isEmpty) return placeholder;
+    final broken = ColoredBox(
+      color: scheme.surfaceContainerHighest,
+      child: Center(child: Icon(AppIcons.image, size: iconSize, color: scheme.outline)),
+    );
+    // Web: server gambar Mola (/storage/...) tidak mengirim header CORS, jadi
+    // unduhan byte oleh Flutter web selalu gagal. `fallback` menampilkan gambar
+    // lewat elemen <img> browser (tanpa CORS; juga bisa SVG).
+    if (kIsWeb) {
+      return Image.network(
+        src,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+        loadingBuilder: (_, child, progress) => progress == null ? child : placeholder,
+        errorBuilder: (_, _, _) => broken,
+      );
+    }
     return CachedNetworkImage(
       imageUrl: src,
       fit: BoxFit.cover,
       width: double.infinity,
       placeholder: (_, _) => placeholder,
-      errorWidget: (_, _, _) => ColoredBox(
-        color: scheme.surfaceContainerHighest,
-        child: Center(child: Icon(AppIcons.image, size: iconSize, color: scheme.outline)),
-      ),
+      errorWidget: (_, _, _) => broken,
     );
   }
 }

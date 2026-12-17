@@ -98,7 +98,7 @@ Phase 7: Dashboard & Pelengkap     ████████░░░░░░░
 |------|-----|
 | Auth | Login, Register, Lupa Password, Daftar Toko, restore sesi, guard role (`app_router.dart`) |
 | Katalog | Home (filter, toko terdekat/Haversine), Detail, Search, CRUD produk API (`/api-products`) |
-| Peta kategori | `rental_catalog.dart`: 1 Elektronik & 4 Aksesoris → Sewa Kamera Jaya (vnd_001), 5 Olahraga → Tenda & Outdoor (vnd_002), 3 Peralatan Rumah & 6 Dekorasi Rumah → Roda Bebas (vnd_004). TechRent (vnd_003) belum punya kategori. 18 dari 26 produk API tampil |
+| Peta kategori | `rental_catalog.dart`: 1 Elektronik & 4 Aksesoris → Sewa Kamera Jaya (vnd_001), 5 Olahraga → Tenda & Outdoor (vnd_002), 3 Peralatan Rumah & 6 Dekorasi Rumah → Roda Bebas (vnd_004). TechRent (vnd_003) belum punya kategori. 20 dari 29 produk API tampil (dicek ulang 2026-12-17) |
 | Booking (penyewa) | Buat booking (pakai akun login, cek bentrok qty vs stok), Booking Saya, Detail booking. Menu "Booking Saya" & "Sewa Saya" di Profil |
 | Booking (toko) | **Kelola Booking** (Menunggu/Dikonfirmasi/Riwayat, konfirmasi + cek stok, tolak + alasan). `BookingService` memfilter `vendorId` |
 | Sewa | **Sewa Saya** (penyewa), **Transaksi Sewa** (toko: Perlu Diserahkan/Sedang Disewa/Selesai), Detail sewa, Serah terima, Pengembalian (denda, status → selesai), Perpanjangan |

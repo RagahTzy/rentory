@@ -198,6 +198,17 @@ flutter pub run build_runner build --delete-conflicting-outputs  # Success
 
 ---
 
+## 2026-12-17 — Fix gambar produk tidak tampil di web (Chrome)
+
+| Phase | Task | Description | Status |
+|-------|------|-------------|--------|
+| 2 | Penyebab | Semua produk punya `image_url` dan file-nya ada (HTTP 200, jpg/webp/svg), tapi server `/storage/...` Mola **tidak mengirim header CORS**. Di Flutter web, `CachedNetworkImage` mengunduh byte lewat fetch → diblokir browser → selalu ikon gambar rusak. 5 produk (ID 16–20, Aksesoris) juga berupa **SVG** yang tidak bisa didekode `Image`/`CachedNetworkImage` | 🔍 Found |
+| 2 | Fix | `shared/product_image.dart`: di web pakai `Image.network(webHtmlElementStrategy: fallback)` → kalau fetch gagal, gambar ditampilkan lewat elemen `<img>` browser (tanpa CORS, SVG ikut tampil). HP tetap `CachedNetworkImage` (ada cache). Thumbnail di `/api-products` ikut memakai `ProductImage` | ✅ Done |
+| 2 | Verifikasi | Halaman uji di Chrome headless: cara lama gagal 3/3 (jpg, webp, svg), cara baru tampil 3/3. `flutter test` 140 passed, 5 gagal lama | ✅ Done |
+| 2 | Sisa | Di **HP (Android)** gambar jpg/webp tampil normal, tapi 5 produk SVG tetap ikon placeholder (perlu `flutter_svg` kalau mau) | ⚠️ Catatan |
+
+---
+
 ## 2025-11-23 (Planned)
 
 | Phase | Task | Description | Status |
