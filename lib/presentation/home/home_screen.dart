@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
-import '../../core/utils/format_utils.dart';
 import '../../core/utils/location_utils.dart';
 import '../../data/models/product.dart';
 import '../../data/models/vendor.dart';
 import '../../data/services/product_service.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/vendor_service.dart';
+import '../shared/product_grid.dart';
 import '../shared/product_image.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -34,7 +34,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     // Katalog dari Mola Store API (GET /products + /categories).
     final catalog = ref.watch(catalogProvider);
-    final vendors = getActiveVendors();
+    final vendors = VendorService.activeVendors();
 
     return Scaffold(
       appBar: AppBar(
@@ -102,9 +102,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 children: [
                   Icon(AppIcons.magnifyingGlass, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)),
                   const SizedBox(width: 12),
-                  Text(
-                    'Cari barang, toko, atau kategori...',
-                    style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)),
+                  Expanded(
+                    child: Text(
+                      'Cari barang, toko, atau kategori...',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)),
+                    ),
                   ),
                 ],
               ),
@@ -144,7 +148,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Toko Terdekat', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+                Expanded(child: Text('Toko Terdekat', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600))),
                 TextButton(onPressed: () {}, child: const Text('Lihat Semua')),
               ],
             ),
@@ -168,7 +172,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Barang Populer', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+              Expanded(child: Text('Barang Populer', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600))),
               TextButton(onPressed: () => context.go('/search'), child: const Text('Lihat Semua')),
             ],
           ),
@@ -176,14 +180,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              childAspectRatio: 0.72,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-            ),
+            gridDelegate: ProductGridDelegate.of(context),
             itemCount: shown.length,
-            itemBuilder: (context, index) => _buildProductCard(shown[index]),
+            itemBuilder: (context, index) => ProductGridCard(product: shown[index]),
           ),
           if (shown.isEmpty)
             const Padding(
@@ -283,54 +282,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildProductCard(Product product) {
-    final vendor = getVendorById(product.vendorId);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push('/product/${product.id}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AspectRatio(
-              aspectRatio: 16/10,
-              child: ProductImage.of(product),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(product.nama, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 4),
-                  if (vendor != null)
-                    Text(vendor.namaToko, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Icon(AppIcons.star, size: 12, color: Colors.amber),
-                      const SizedBox(width: 2),
-                      Text('${product.ratingRata}', style: Theme.of(context).textTheme.bodySmall),
-                      const SizedBox(width: 8),
-                      Text('${product.totalReview} review', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${formatCurrency(product.hargaPerHari)}/hari',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _CategoryCard extends StatelessWidget {

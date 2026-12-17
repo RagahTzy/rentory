@@ -4,7 +4,7 @@
 // Mola API tidak punya endpoint pembayaran, jadi pakai mock lokal.
 
 import '../../data/mock/booking_mock.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/vendor_service.dart';
 import '../../data/models/payment.dart';
 
 class PaymentService {
@@ -151,7 +151,7 @@ class PaymentService {
   static Map<String, dynamic> generateReceiptData(Payment payment) {
     final rental = payment.rentalId != null ? getRentalById(payment.rentalId!) : null;
     final booking = payment.bookingId != null ? getBookingById(payment.bookingId!) : null;
-    final vendor = payment.vendorId != null ? getVendorById(payment.vendorId!) : null;
+    final vendor = payment.vendorId != null ? VendorService.vendorById(payment.vendorId!) : null;
     
     return {
       'payment': payment.toJson(),

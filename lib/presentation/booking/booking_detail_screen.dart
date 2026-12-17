@@ -6,7 +6,7 @@ import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
 import '../../data/mock/booking_mock.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/vendor_service.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/vendor.dart';
 
@@ -57,7 +57,7 @@ class _BookingDetailContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final vendor = getVendorById(booking.vendorId);
+    final vendor = VendorService.vendorById(booking.vendorId);
     final statusColor = _getStatusColor(booking.status, context);
     final statusLabel = _getStatusLabel(booking.status);
     final days = DateTime.parse(booking.endDate).difference(DateTime.parse(booking.startDate)).inDays + 1;
@@ -234,11 +234,15 @@ class _DetailRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 20, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
           const SizedBox(width: 12),
+          // Label & nilai sama-sama boleh turun baris: nilai panjang (tanggal, alamat)
+          // dulu menjepit label sampai terpotong per huruf / overflow di HP kecil.
           Expanded(child: Text(label, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600) : theme.textTheme.bodyMedium)),
-          Text(value, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary) : theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
+          const SizedBox(width: 12),
+          Expanded(child: Text(value, textAlign: TextAlign.end, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary) : theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500))),
         ],
       ),
     );
@@ -259,8 +263,13 @@ class _InfoItem extends StatelessWidget {
       children: [
         Icon(icon, size: 20, color: theme.colorScheme.primary),
         const SizedBox(height: 4),
-        Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
-        Text(value, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center),
+        FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, softWrap: false, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6)))),
+        // Nilai tanpa spasi (no. HP, jam buka) → satu baris yang mengecil,
+        // bukan terpotong per huruf.
+        if (value.contains(' '))
+          Text(value, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center)
+        else
+          FittedBox(fit: BoxFit.scaleDown, child: Text(value, maxLines: 1, softWrap: false, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500))),
       ],
     );
   }

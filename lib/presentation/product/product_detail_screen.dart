@@ -8,7 +8,7 @@ import '../../core/utils/format_utils.dart';
 import '../../data/models/product.dart';
 import '../../data/models/vendor.dart';
 import '../../data/services/product_service.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/vendor_service.dart';
 import '../shared/product_image.dart';
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
@@ -37,7 +37,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   }
 
   Widget _buildDetail(Product product) {
-    final vendor = getVendorById(product.vendorId);
+    final vendor = VendorService.vendorById(product.vendorId);
     final categoryLabel = RentalCatalog.labelFor(product.categoryId);
 
     return Scaffold(
@@ -421,8 +421,13 @@ class _InfoItem extends StatelessWidget {
       children: [
         Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
         const SizedBox(height: 4),
-        Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
-        Text(value, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center),
+        FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, softWrap: false, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)))),
+        // Nilai tanpa spasi (no. HP "0815-6789-0123", jam "07:00-23:00") tidak bisa
+        // turun baris dengan rapi → satu baris yang mengecil, bukan terpotong per huruf.
+        if (value.contains(' '))
+          Text(value, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center)
+        else
+          FittedBox(fit: BoxFit.scaleDown, child: Text(value, maxLines: 1, softWrap: false, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500))),
       ],
     );
   }

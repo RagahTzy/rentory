@@ -22,6 +22,45 @@ class VendorService {
   static const String _boxName = 'vendors';
   static const String _keyPrefix = 'vendor_';
 
+  // ===========================================================================
+  // Lookup sinkron untuk layar (penyewa & detail transaksi)
+  // ===========================================================================
+  //
+  // Satu sumber data toko: vendor_mock DITIMPA salinan Hive dengan id sama
+  // (hasil edit Profil Toko), ditambah toko baru dari "Daftar Toko".
+  // Sinkron supaya bisa dipakai langsung di build(); box sudah dibuka di
+  // main.dart. Jika box belum dibuka (mis. di test) → hanya vendor_mock.
+
+  /// Semua toko (mock + Hive), urutan mock dulu lalu toko baru.
+  static List<Vendor> allVendors() {
+    final byId = {for (final v in mock.mockVendors) v.id: v};
+    if (Hive.isBoxOpen(_boxName)) {
+      final box = Hive.box(_boxName);
+      for (final key in box.keys) {
+        final raw = box.get(key);
+        if (raw == null) continue;
+        try {
+          final v = _fromBox(raw);
+          byId[v.id] = v;
+        } catch (_) {
+          // Data rusak di Hive tidak boleh membuat layar penyewa crash.
+        }
+      }
+    }
+    return byId.values.toList();
+  }
+
+  /// Toko berdasarkan id (Hive menimpa mock). Null jika tidak ada.
+  static Vendor? vendorById(String id) {
+    for (final v in allVendors()) {
+      if (v.id == id) return v;
+    }
+    return null;
+  }
+
+  /// Toko yang sudah aktif/terverifikasi (untuk Beranda & pencarian).
+  static List<Vendor> activeVendors() => allVendors().where((v) => v.isActive).toList();
+
   /// Buka box Hive (dipanggil sekali di main.dart setelah Hive.initFlutter)
   static Future<Box> openBox() async {
     if (!Hive.isBoxOpen(_boxName)) {

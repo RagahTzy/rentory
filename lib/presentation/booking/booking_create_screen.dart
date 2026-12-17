@@ -7,7 +7,7 @@ import '../../core/auth/auth_state.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
 import '../../data/mock/booking_mock.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/vendor_service.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/product.dart';
 import '../../data/models/vendor.dart';
@@ -47,7 +47,7 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
   }
 
   Widget _buildForm(Product product) {
-    final vendor = getVendorById(product.vendorId);
+    final vendor = VendorService.vendorById(product.vendorId);
     final depositPercent = vendor?.persenDeposit ?? AppConstants.defaultDepositPersen;
 
     final days = _startDate != null && _endDate != null ? _endDate!.difference(_startDate!).inDays + 1 : 1;
@@ -252,7 +252,7 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
       );
       if (product == null) return;
 
-      final vendor = getVendorById(product.vendorId);
+      final vendor = VendorService.vendorById(product.vendorId);
     final depositPercent = vendor?.persenDeposit ?? AppConstants.defaultDepositPersen;
     final days = _endDate!.difference(_startDate!).inDays + 1;
     final subtotal = product.hargaPerHari * _qty * days;

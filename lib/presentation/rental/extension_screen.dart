@@ -6,7 +6,7 @@ import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
 import '../../data/mock/booking_mock.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/vendor_service.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/vendor.dart';
 
@@ -60,7 +60,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
 
   Widget _buildExtensionForm(BuildContext context, Rental rental) {
     final theme = Theme.of(context);
-    final vendor = getVendorById(rental.vendorId);
+    final vendor = VendorService.vendorById(rental.vendorId);
     final currentEndDate = DateTime.parse(rental.endDate);
     final additionalDays = _newEndDate != null ? _newEndDate!.difference(currentEndDate).inDays : 0;
     final dailyRate = rental.subtotal ~/ rental.durationDays ~/ rental.qty;
@@ -319,11 +319,15 @@ class _DetailRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 20, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
           const SizedBox(width: 12),
+          // Label & nilai sama-sama boleh turun baris: nilai panjang (tanggal, alamat)
+          // dulu menjepit label sampai terpotong per huruf / overflow di HP kecil.
           Expanded(child: Text(label, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600) : theme.textTheme.bodyMedium)),
-          Text(value, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary) : theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
+          const SizedBox(width: 12),
+          Expanded(child: Text(value, textAlign: TextAlign.end, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary) : theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500))),
         ],
       ),
     );
