@@ -177,6 +177,17 @@ class EmptyState extends StatelessWidget {
   }
 }
 
+/// Label tombol satu baris: di tombol sempit (2 tombol sejajar, huruf HP
+/// diperbesar) teks MENGECIL sedikit, bukan terpotong per huruf ("Tola|k").
+class ButtonLabel extends StatelessWidget {
+  final String text;
+  const ButtonLabel(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1, softWrap: false));
+}
+
 /// Tab dengan angka jumlah, mis. "Menunggu (2)".
 Tab countTab(String label, int count) => Tab(text: count > 0 ? '$label ($count)' : label);
 
@@ -223,8 +234,9 @@ class RentalCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Flexible(child: StatusChip(rentalStageStyle(stage))),
-                  const Spacer(),
+                  // Expanded+Align (bukan Flexible+Spacer yang membagi ruang 50:50
+                  // dan menjepit chip) → chip memakai semua ruang yang tersisa.
+                  Expanded(child: Align(alignment: Alignment.centerLeft, child: StatusChip(rentalStageStyle(stage)))),
                   Icon(AppIcons.caretRight, size: 16, color: theme.colorScheme.onSurfaceVariant),
                 ],
               ),

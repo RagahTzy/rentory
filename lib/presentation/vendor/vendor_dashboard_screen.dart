@@ -13,6 +13,7 @@ import '../../data/models/rental.dart';
 import '../../data/models/vendor.dart';
 import '../../data/providers/booking_providers.dart';
 import '../../data/providers/vendor_providers.dart';
+import '../shared/rental_widgets.dart';
 import 'booking_actions.dart';
 
 class VendorDashboardScreen extends ConsumerWidget {
@@ -272,8 +273,12 @@ class _QuickStatsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
-    return _EqualHeightGrid(
+
+    // Lebar diukur DI LUAR grid (IntrinsicHeight tidak bisa mengukur
+    // LayoutBuilder), lalu dioper ke kartu: lebar isi = setengah - jarak - padding.
+    return LayoutBuilder(builder: (context, constraints) {
+      final contentWidth = (constraints.maxWidth - 12) / 2 - 32;
+      return _EqualHeightGrid(
       columns: 2,
       spacing: 12,
       children: [
@@ -301,8 +306,9 @@ class _QuickStatsGrid extends StatelessWidget {
           value: formatCurrency(totalRevenue),
           color: Colors.green,
         ),
-      ],
+      ].map((c) => c.withContentWidth(contentWidth)).toList(),
     );
+    });
   }
 }
 
@@ -311,13 +317,19 @@ class _StatCard extends StatelessWidget {
   final String label;
   final String value;
   final Color color;
-  
+  /// Lebar isi kartu (tanpa padding); null = ikon selalu di samping label.
+  final double? contentWidth;
+
   const _StatCard({
     required this.icon,
     required this.label,
     required this.value,
     required this.color,
+    this.contentWidth,
   });
+
+  _StatCard withContentWidth(double width) =>
+      _StatCard(icon: icon, label: label, value: value, color: color, contentWidth: width);
 
   @override
   Widget build(BuildContext context) {
@@ -330,22 +342,39 @@ class _StatCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Expanded: label panjang ("Menunggu Konfirmasi") turun baris,
-                // bukan mendorong ikon keluar kartu (dulu overflow ke kanan).
-                Expanded(
-                  child: Text(label, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.7))),
-                ),
-                const SizedBox(width: 8),
-                CircleAvatar(
-                  radius: 16,
-                  backgroundColor: color.withValues(alpha: 0.1),
-                  child: Icon(icon, size: 18, color: color),
-                ),
-              ],
-            ),
+            Builder(builder: (context) {
+              final labelStyle = theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.7));
+              final avatar = CircleAvatar(
+                radius: 16,
+                backgroundColor: color.withValues(alpha: 0.1),
+                child: Icon(icon, size: 18, color: color),
+              );
+              // Ikon di samping label memakan 40 dp. Jika ada kata yang tidak
+              // muat di sisa lebar ("Pendapatan" di HP 360 dp + huruf 130%),
+              // ikon pindah ke atas label supaya kata tidak terpotong per huruf.
+              final scaler = MediaQuery.textScalerOf(context);
+              final longestWord = label.split(' ').map((w) {
+                final tp = TextPainter(text: TextSpan(text: w, style: labelStyle), textScaler: scaler, textDirection: TextDirection.ltr)..layout();
+                final width = tp.width;
+                tp.dispose();
+                return width;
+              }).reduce((a, b) => a > b ? a : b);
+              final stacked = contentWidth != null && longestWord > contentWidth! - 40;
+              final text = Text(label, style: labelStyle);
+              if (stacked) {
+                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [avatar, const SizedBox(height: 8), text]);
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Expanded: label panjang ("Menunggu Konfirmasi") turun baris,
+                  // bukan mendorong ikon keluar kartu (dulu overflow ke kanan).
+                  Expanded(child: text),
+                  const SizedBox(width: 8),
+                  avatar,
+                ],
+              );
+            }),
             const SizedBox(height: 16),
             const Spacer(), // angka rata bawah di kartu yang sebaris
             // Nominal besar ("Rp 1.250.000") mengecil agar muat, tidak terpotong.
@@ -559,13 +588,15 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    // Wrap: kalau judul + "Lihat Semua" tidak muat sebaris (HP kecil, huruf
+    // diperbesar), tombol turun ke baris bawah. Dulu judul dijepit sampai
+    // ±50 dp dan terpotong per huruf ("Booki|ng").
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        // Expanded + Flexible: judul panjang turun baris, tidak mendorong
-        // tombol "Lihat Semua" keluar layar (dulu overflow ke kanan di HP).
-        Expanded(
-          child: Row(
+        Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(
               child: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
@@ -582,7 +613,6 @@ class _SectionHeader extends StatelessWidget {
               ),
             ],
           ],
-          ),
         ),
         if (onTap != null)
           TextButton.icon(
@@ -652,7 +682,7 @@ class _PendingBookingCard extends ConsumerWidget {
               children: [
                 Icon(AppIcons.calendar, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
                 const SizedBox(width: 8),
-                Text('${formatDate(startDate)} - ${formatDate(endDate)} (${days} hari)', style: theme.textTheme.bodyMedium),
+                Expanded(child: Text('${formatDate(startDate)} - ${formatDate(endDate)} ($days hari)', style: theme.textTheme.bodyMedium)),
               ],
             ),
             const SizedBox(height: 4),
@@ -660,7 +690,7 @@ class _PendingBookingCard extends ConsumerWidget {
               children: [
                 Icon(AppIcons.package, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
                 const SizedBox(width: 8),
-                Text('Produk ID: ${booking.productId} x${booking.qty}', style: theme.textTheme.bodyMedium),
+                Expanded(child: Text('Produk ID: ${booking.productId} x${booking.qty}', style: theme.textTheme.bodyMedium)),
               ],
             ),
             const SizedBox(height: 4),
@@ -700,7 +730,7 @@ class _PendingBookingCard extends ConsumerWidget {
                   child: OutlinedButton.icon(
                     onPressed: () => _rejectBooking(context, ref),
                     icon: const Icon(AppIcons.x, size: 18),
-                    label: const Text('Tolak'),
+                    label: const ButtonLabel('Tolak'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.red,
                       side: BorderSide(color: Colors.red),
@@ -712,7 +742,7 @@ class _PendingBookingCard extends ConsumerWidget {
                   child: FilledButton.icon(
                     onPressed: () => _confirmBooking(context, ref),
                     icon: const Icon(AppIcons.check, size: 18),
-                    label: const Text('Konfirmasi'),
+                    label: const ButtonLabel('Konfirmasi'),
                   ),
                 ),
               ],
@@ -788,7 +818,7 @@ class _ActiveRentalCard extends StatelessWidget {
               children: [
                 Icon(AppIcons.calendar, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
                 const SizedBox(width: 8),
-                Text('${formatDate(startDate)} - ${formatDate(endDate)}', style: theme.textTheme.bodyMedium),
+                Expanded(child: Text('${formatDate(startDate)} - ${formatDate(endDate)}', style: theme.textTheme.bodyMedium)),
               ],
             ),
             const SizedBox(height: 16),
@@ -796,24 +826,26 @@ class _ActiveRentalCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () {
-                      // Navigate to rental detail
-                    },
+                    onPressed: () => context.push('/rental/${rental.id}'),
                     icon: const Icon(AppIcons.eye, size: 18),
-                    label: const Text('Detail'),
+                    label: const ButtonLabel('Detail'),
                   ),
                 ),
                 const SizedBox(width: 12),
+                // Dulu kedua tombol tidak melakukan apa pun. Aksi utama ikut
+                // tahap sewa: belum diserahkan → Serah Terima, sudah → Pengembalian.
                 Expanded(
-                  child: FilledButton.icon(
-                    onPressed: isEndingSoon ? () {
-                      // Navigate to return screen
-                    } : () {
-                      // Navigate to handover/extension
-                    },
-                    icon: Icon(isEndingSoon ? AppIcons.arrowsClockwise : AppIcons.creditCard, size: 18),
-                    label: Text(isEndingSoon ? 'Kembalikan' : 'Tambah Tagihan'),
-                  ),
+                  child: rentalStage(rental) == RentalStage.menungguSerahTerima
+                      ? FilledButton.icon(
+                          onPressed: () => context.push('/rental/${rental.id}/handover'),
+                          icon: const Icon(AppIcons.handshake, size: 18),
+                          label: const ButtonLabel('Serah Terima'),
+                        )
+                      : FilledButton.icon(
+                          onPressed: () => context.push('/rental/${rental.id}/return'),
+                          icon: const Icon(AppIcons.arrowsClockwise, size: 18),
+                          label: const ButtonLabel('Pengembalian'),
+                        ),
                 ),
               ],
             ),
@@ -896,7 +928,7 @@ class _PendingPaymentCard extends ConsumerWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => _rejectPayment(context, ref),
                       icon: const Icon(AppIcons.x, size: 18),
-                      label: const Text('Tolak'),
+                      label: const ButtonLabel('Tolak'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.red,
                         side: BorderSide(color: Colors.red),
@@ -908,7 +940,7 @@ class _PendingPaymentCard extends ConsumerWidget {
                     child: FilledButton.icon(
                       onPressed: () => _verifyPayment(context, ref),
                       icon: const Icon(AppIcons.check, size: 18),
-                      label: const Text('Verifikasi'),
+                      label: const ButtonLabel('Verifikasi'),
                     ),
                   ),
                 ],

@@ -6,9 +6,10 @@ import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
 import '../../data/mock/booking_mock.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/vendor_service.dart';
 import '../../data/models/rental.dart';
 import '../../data/models/vendor.dart';
+import '../shared/rental_widgets.dart';
 
 // autoDispose: data sewa berubah (serah terima/pengembalian) — jangan di-cache.
 final rentalDetailProvider = FutureProvider.autoDispose.family<Rental?, String>((ref, rentalId) async {
@@ -58,7 +59,7 @@ class _RentalDetailContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final vendor = getVendorById(rental.vendorId);
+    final vendor = VendorService.vendorById(rental.vendorId);
     final statusColor = _getStatusColor(rental.status, context);
     final statusLabel = _getStatusLabel(rental.status);
     final days = DateTime.parse(rental.endDate).difference(DateTime.parse(rental.startDate)).inDays + 1;
@@ -257,7 +258,7 @@ class _RentalDetailContent extends StatelessWidget {
           child: FilledButton.icon(
             onPressed: () => context.push('/rental/${rental.id}/handover'),
             icon: const Icon(AppIcons.handshake),
-            label: const Text('Serah Terima'),
+            label: const ButtonLabel('Serah Terima'),
           ),
         ),
       );
@@ -269,7 +270,7 @@ class _RentalDetailContent extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: () => context.push('/rental/${rental.id}/return'),
                   icon: const Icon(AppIcons.arrowsClockwise),
-                  label: const Text('Pengembalian'),
+                  label: const ButtonLabel('Pengembalian'),
                 ),
               ),
             );
@@ -281,7 +282,7 @@ class _RentalDetailContent extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: () => context.push('/rental/${rental.id}/extend'),
             icon: const Icon(AppIcons.plus),
-            label: const Text('Perpanjang'),
+            label: const ButtonLabel('Perpanjang'),
           ),
         ),
       );
@@ -294,7 +295,7 @@ class _RentalDetailContent extends StatelessWidget {
                   onPressed: () {},
                   style: FilledButton.styleFrom(backgroundColor: Colors.red),
                   icon: const Icon(AppIcons.warningCircle),
-                  label: const Text('Bayar Denda'),
+                  label: const ButtonLabel('Bayar Denda'),
                 ),
               ),
             );
@@ -350,11 +351,15 @@ class _DetailRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 20, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
           const SizedBox(width: 12),
+          // Label & nilai sama-sama boleh turun baris: nilai panjang (tanggal, alamat)
+          // dulu menjepit label sampai terpotong per huruf / overflow di HP kecil.
           Expanded(child: Text(label, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600) : theme.textTheme.bodyMedium)),
-          Text(value, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary) : theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
+          const SizedBox(width: 12),
+          Expanded(child: Text(value, textAlign: TextAlign.end, style: isTotal ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary) : theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500))),
         ],
       ),
     );
@@ -375,8 +380,13 @@ class _InfoItem extends StatelessWidget {
       children: [
         Icon(icon, size: 20, color: theme.colorScheme.primary),
         const SizedBox(height: 4),
-        Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
-        Text(value, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center),
+        FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, softWrap: false, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6)))),
+        // Nilai tanpa spasi (no. HP "0815-6789-0123", jam "07:00-23:00") tidak bisa
+        // turun baris dengan rapi → satu baris yang mengecil, bukan terpotong per huruf.
+        if (value.contains(' '))
+          Text(value, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center)
+        else
+          FittedBox(fit: BoxFit.scaleDown, child: Text(value, maxLines: 1, softWrap: false, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500))),
       ],
     );
   }

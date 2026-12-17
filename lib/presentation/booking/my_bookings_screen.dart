@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/vendor_service.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/vendor.dart';
 import '../../data/providers/booking_providers.dart';
@@ -42,7 +42,7 @@ class MyBookingsScreen extends ConsumerWidget {
             itemCount: bookings.length,
             itemBuilder: (context, index) {
               final booking = bookings[index];
-              final vendor = getVendorById(booking.vendorId);
+              final vendor = VendorService.vendorById(booking.vendorId);
               return _BookingCard(booking: booking, vendor: vendor);
             },
           );
@@ -99,7 +99,7 @@ class _BookingCard extends StatelessWidget {
                 children: [
                   Icon(AppIcons.calendar, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
                   const SizedBox(width: 8),
-                  Text('${formatDate(DateTime.parse(booking.startDate))} - ${formatDate(DateTime.parse(booking.endDate))}', style: theme.textTheme.bodySmall),
+                  Flexible(child: Text('${formatDate(DateTime.parse(booking.startDate))} - ${formatDate(DateTime.parse(booking.endDate))}', style: theme.textTheme.bodySmall)),
                   const SizedBox(width: 16),
                   Icon(AppIcons.users, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
                   const SizedBox(width: 8),
@@ -111,7 +111,7 @@ class _BookingCard extends StatelessWidget {
                 children: [
                   Icon(AppIcons.currencyCircleDollar, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
                   const SizedBox(width: 8),
-                  Text('${formatCurrency(booking.subtotal)} (DP: ${formatCurrency(booking.depositAmount)})', style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500)),
+                  Expanded(child: Text('${formatCurrency(booking.subtotal)} (DP: ${formatCurrency(booking.depositAmount)})', style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500))),
                 ],
               ),
             ],

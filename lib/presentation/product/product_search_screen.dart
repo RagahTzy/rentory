@@ -1,13 +1,13 @@
 // lib/presentation/product/product_search_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:rentory/core/theme/app_icons.dart';
 import '../../core/utils/format_utils.dart';
 import '../../core/utils/location_utils.dart';
 import '../../data/models/product.dart';
 import '../../data/services/product_service.dart';
-import '../../data/mock/vendor_mock.dart';
+import '../../data/services/vendor_service.dart';
+import '../shared/product_grid.dart';
 import '../shared/product_image.dart';
 
 class ProductSearchScreen extends ConsumerStatefulWidget {
@@ -82,7 +82,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
 
   /// Jarak (km) dari lokasi user ke toko pemilik produk (Haversine).
   double _distanceKm(Product product) {
-    final vendor = getVendorById(product.vendorId);
+    final vendor = VendorService.vendorById(product.vendorId);
     if (vendor == null) return double.infinity;
     return haversineKm(_userLat, _userLng, vendor.latitude, vendor.longitude);
   }
@@ -168,14 +168,9 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
                 if (products.isEmpty) return _buildEmptyState();
                 return GridView.builder(
                   padding: const EdgeInsets.all(16),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: 0.72,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                  ),
+                  gridDelegate: ProductGridDelegate.of(context),
                   itemCount: products.length,
-                  itemBuilder: (context, index) => _buildProductCard(products[index]),
+                  itemBuilder: (context, index) => ProductGridCard(product: products[index]),
                 );
               },
             ),
@@ -185,54 +180,6 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
     );
   }
 
-  Widget _buildProductCard(Product product) {
-    final vendor = getVendorById(product.vendorId);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push('/product/${product.id}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AspectRatio(
-              aspectRatio: 16/10,
-              child: ProductImage.of(product),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(product.nama, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 4),
-                  if (vendor != null)
-                    Text(vendor.namaToko, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Icon(AppIcons.star, size: 12, color: Colors.amber),
-                      const SizedBox(width: 2),
-                      Text('${product.ratingRata}', style: Theme.of(context).textTheme.bodySmall),
-                      const SizedBox(width: 8),
-                      Text('${product.totalReview}', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${formatCurrency(product.hargaPerHari)}/hari',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _buildEmptyState() {
     return Center(

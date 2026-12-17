@@ -185,6 +185,19 @@ flutter pub run build_runner build --delete-conflicting-outputs  # Success
 
 ---
 
+## 2026-12-17 — P3: satu sumber data toko, tampilan HP kecil, cek kategori
+
+| Phase | Task | Description | Status |
+|-------|------|-------------|--------|
+| 2 | Satu sumber data toko | 11 layar penyewa/transaksi (Beranda, Cari, Detail Produk, Buat/Detail/Daftar Booking, Detail Sewa, Serah Terima, Pengembalian, Perpanjang, `PaymentService`) dulu membaca `vendor_mock` langsung → hasil edit Profil Toko & toko baru tidak terlihat penyewa. Sekarang `VendorService.vendorById()` / `activeVendors()` (mock ditimpa Hive; data rusak di Hive diabaikan) | ✅ Done |
+| 2 | Cek mapping kategori | API sekarang 15 kategori & 29 produk. ID 1/3/4/5/6 tetap Elektronik/Peralatan Rumah/Aksesoris/Olahraga/Dekorasi Rumah; kategori baru (Photocard, makanan hewan, kue) memang tidak disewakan → mapping tidak diubah. 20 produk tampil di katalog | ✅ Done |
+| 7 | Fix tombol Sewa Aktif (Dashboard) | Tombol "Detail" & "Kembalikan/Tambah Tagihan" berupa callback kosong. Sekarang: Detail → Detail Sewa; aksi utama ikut tahap sewa (Serah Terima / Pengembalian) | ✅ Done |
+| - | Kosmetik HP 360 dp + huruf 130% | **Kartu statistik**: ikon pindah ke atas label hanya jika kata tidak muat ("Pendapatan"). **Judul seksi**: `Wrap`, "Lihat Semua" turun baris. **`_DetailRow`** (5 layar): label & nilai sama-sama boleh turun baris (dulu tanggal panjang menjepit "Periode" sampai 6 dp). **Grid produk** Beranda/Cari: satu komponen `shared/product_grid.dart`, tinggi kartu ikut skala huruf (dulu overflow 41 px). **Label tombol** sejajar (`ButtonLabel`) mengecil, bukan terpotong. **No. HP / jam buka**: satu baris mengecil. **Kelola Booking**: tab bisa digeser, chip status tidak lagi dijepit `Spacer` | ✅ Done |
+| - | Pemeriksa kata terpotong | `test/helpers/layout_checks.dart` → `midWordBreaks()`: mendeteksi kata yang dipotong per huruf (tidak memunculkan error di Flutter). `test/screens_layout_test.dart`: 20 layar × huruf 100%/130% × tinggi 740/2400 = 80 test, overflow + kata terpotong | ✅ Done |
+| - | Tests | + `vendor_source_test.dart`. Total 140 passed, 5 gagal lama (`app_flow_test.dart`); analyze 49 → 48 isu, tidak ada isu baru | ✅ Done |
+
+---
+
 ## 2025-11-23 (Planned)
 
 | Phase | Task | Description | Status |

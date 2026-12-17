@@ -81,12 +81,12 @@ Secara umum **valid**: semua baris yang dirujuk (`'16'` hardcoded, `vendorId: ''
 ```
 Phase 0: Setup & Foundation        ████████████████████ 100%
 Phase 1: Auth & Role               ████████████████████ 100%  ← akun toko asli sudah ditautkan (2026-12-17)
-Phase 2: Katalog & Produk          ███████████████████░  95%  ← parsing API & mapping kategori beres; perlu dicek di app
+Phase 2: Katalog & Produk          ████████████████████ 100%  ← mapping kategori dicek ulang ke API (20 dari 29 produk disewakan)
 Phase 3: Booking                   ██████████████████░░  90%  ← penyewa & toko jalan (konfirmasi/tolak); data masih in-memory
 Phase 4: Transaksi Sewa            ████████████████░░░░  80%  ← Sewa Saya & Transaksi Sewa toko ada; perpanjangan belum dicek ulang
 Phase 5: Pembayaran                ██████████░░░░░░░░░░  50%  ← upload bukti & struk ada; PaymentScreen, verifikasi, PDF belum
 Phase 6: Interaksi                 █░░░░░░░░░░░░░░░░░░░   5%  ← chat/notif/review: model & layar belum ada
-Phase 7: Dashboard & Pelengkap     ███████░░░░░░░░░░░░░  35%  ← dashboard vendor, Profil Toko, Kelola Produk (stok lokal) selesai
+Phase 7: Dashboard & Pelengkap     ████████░░░░░░░░░░░░  40%  ← dashboard vendor (tombol sewa aktif kini berfungsi), Profil Toko, Kelola Produk
 ```
 (estimasi kasar dari isi kode, bukan hasil hitung otomatis)
 
@@ -115,7 +115,9 @@ Phase 7: Dashboard & Pelengkap     ███████░░░░░░░░
 | P2 | Verifikasi pembayaran di Dashboard Toko (tombol masih TODO) |
 | P2 | `PaymentScreen`, `VendorPaymentsScreen` (perbaiki/hapus versi rusak di `vendor/payments/`), verifikasi pembayaran, PDF & share struk |
 | P2 | `EditProfileScreen`, `SwitchRoleScreen` |
-| P3 | Kosmetik: di HP 360 dp + huruf 130%, label "Pendapatan" (kartu statistik) & tombol "Kembalikan" masih terpotong per huruf (tidak overflow). Layar lain belum dicek overflow di ukuran HP |
+| ~~P3~~ | ~~Satukan sumber toko, kosmetik HP 360 dp + huruf 130%, cek mapping kategori~~ → **selesai 2026-12-17** (lihat LOGS.md). 20 layar dicek otomatis (`test/screens_layout_test.dart`) |
+| P3 | Tombol "Lihat Semua" di Toko Terdekat (Beranda) belum ada tujuannya; daftar toko belum disaring radius "Dekat Saya" |
+| P3 | Kartu booking di Dashboard Toko masih menulis "Produk ID: 13" (belum nama/foto produk seperti di Kelola Booking) |
 | P2 | Perbarui `test/app_flow_test.dart` ke Mola API |
 | P4 | Chat, Notifikasi, Review (model + mock + layar) |
 | P4 | Admin: dashboard, verifikasi toko, moderasi, sengketa, kategori |
@@ -124,7 +126,7 @@ Phase 7: Dashboard & Pelengkap     ███████░░░░░░░░
 
 | # | Pertanyaan |
 |---|-----------|
-| 1 | Toko: Hive vs mock? Sekarang **Hive menimpa mock** untuk toko milik user (dashboard/profil/Profil Toko). Layar penyewa (home, detail, booking) masih baca `vendor_mock` langsung → hasil edit Profil Toko belum terlihat oleh penyewa |
+| ~~1~~ | ~~Toko: Hive vs mock?~~ → **diputuskan 2026-12-17**: satu sumber `VendorService.allVendors()/vendorById()` — vendor_mock ditimpa salinan Hive (id sama) + toko baru dari Hive. Semua layar penyewa & transaksi memakainya |
 | 2 | Siapa yang verifikasi pembayaran: admin, vendor, atau keduanya? |
 | ~~3~~ | ~~Booking → Sewa~~ → **diputuskan**: sewa dibuat saat toko mengonfirmasi; serah terima mengisi tanggal mulai |
 | 4 | Toko baru dari "Daftar Toko" berstatus *menunggu* dan tidak bisa aktif sampai ada layar verifikasi admin |

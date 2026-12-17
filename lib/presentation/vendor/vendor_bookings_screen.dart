@@ -35,6 +35,10 @@ class VendorBookingsScreen extends ConsumerWidget {
         appBar: AppBar(
           title: const Text('Kelola Booking'),
           bottom: TabBar(
+            // Bisa digeser: 3 tab tetap di HP 360 dp hanya ±88 dp per tab →
+            // "Dikonfirmasi (1)" terpotong per huruf.
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
               countTab('Menunggu', menunggu.length),
               countTab('Dikonfirmasi', dikonfirmasi.length),
@@ -137,9 +141,8 @@ class _VendorBookingCardState extends ConsumerState<_VendorBookingCard> {
           children: [
             Row(
               children: [
-                Flexible(child: StatusChip(bookingStatusStyle(b))),
+                Expanded(child: Align(alignment: Alignment.centerLeft, child: StatusChip(bookingStatusStyle(b)))),
                 const SizedBox(width: 8),
-                const Spacer(),
                 Text(
                   formatRelativeTime(DateTime.parse(b.createdAt)),
                   style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -181,7 +184,7 @@ class _VendorBookingCardState extends ConsumerState<_VendorBookingCard> {
                     child: OutlinedButton.icon(
                       onPressed: _busy ? null : () => _act(rejectBookingFlow),
                       icon: const Icon(AppIcons.x, size: 18),
-                      label: const Text('Tolak'),
+                      label: const ButtonLabel('Tolak'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: theme.colorScheme.error,
                         side: BorderSide(color: theme.colorScheme.error),
@@ -195,7 +198,7 @@ class _VendorBookingCardState extends ConsumerState<_VendorBookingCard> {
                       icon: _busy
                           ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(AppIcons.check, size: 18),
-                      label: const Text('Konfirmasi'),
+                      label: const ButtonLabel('Konfirmasi'),
                     ),
                   ),
                 ],
@@ -207,7 +210,7 @@ class _VendorBookingCardState extends ConsumerState<_VendorBookingCard> {
                 child: OutlinedButton.icon(
                   onPressed: () => context.push('/rental/${rental.id}'),
                   icon: const Icon(AppIcons.package, size: 18),
-                  label: const Text('Lihat Sewa'),
+                  label: const ButtonLabel('Lihat Sewa'),
                 ),
               ),
             ],
